@@ -17,6 +17,16 @@ export interface DateRangeParams {
   date_to?: string;
 }
 
+export interface AuthTokens {
+  access: string;
+  refresh: string;
+}
+
+export interface TokenRefreshResponse {
+  access: string;
+  refresh?: string;
+}
+
 export class ApiContractError extends Error {
   constructor(message: string, public readonly payload: unknown) {
     super(message);

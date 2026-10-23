@@ -181,6 +181,12 @@ export default function WorkoutsScreen() {
   const programDurationDays = todayWorkout?.program?.duration_days || stats?.journey?.program_length || 30;
 
   const currentProgramDay = todayWorkout?.program?.current_day || stats?.journey?.program_day || 1;
+  // Calendar-based, for display only — current_day is a status-driven pointer
+  // (advances on completion/miss) and can drift from calendar days elapsed
+  // since start_date. currentProgramDay above still drives the active-day
+  // lookups below and is left untouched.
+  const displayProgramDay = todayWorkout?.plan_state?.elapsed_calendar_days ?? currentProgramDay;
+  const displayDurationDays = todayWorkout?.plan_state?.effective_duration_days ?? programDurationDays;
   const currentProgramDayDate = useMemo(() => {
     return getProgramDayDate(programStartDate, currentProgramDay);
   }, [programStartDate, currentProgramDay]);
@@ -389,7 +395,7 @@ export default function WorkoutsScreen() {
               </Text>
               <Text style={styles.planMeta} numberOfLines={1}>
                 {todayWorkout?.program
-                  ? `Day ${todayWorkout.program.current_day}/${todayWorkout.program.duration_days}${
+                  ? `Day ${displayProgramDay}/${displayDurationDays}${
                       currentProgramDayDate ? ` (${currentProgramDayDate.formattedShort})` : ''
                     }`
                   : 'Choose plan'}

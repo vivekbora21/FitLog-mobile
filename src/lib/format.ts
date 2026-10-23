@@ -61,6 +61,20 @@ export function getInitials(name?: string | null): string {
 /** "Today", "Yesterday", "Mon", or "Sep 12" depending on distance from now. */
 export function formatRelativeDay(iso?: string | null): string {
   if (!iso) return 'Past session';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+    const today = todayDateKey();
+    if (iso === today) return 'Today';
+    const yest = new Date();
+    yest.setDate(yest.getDate() - 1);
+    if (iso === toDateKey(yest)) return 'Yesterday';
+    const d = parseDateKey(iso);
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const diffDays = Math.round((startOfToday.getTime() - d.getTime()) / 86_400_000);
+    if (diffDays > 1 && diffDays < 7) return d.toLocaleDateString('en-US', { weekday: 'long' });
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+
   const date = new Date(iso);
   if (isNaN(date.getTime())) return 'Past session';
 

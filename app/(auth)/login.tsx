@@ -30,10 +30,6 @@ import {
   AlertCircle,
   Eye,
   EyeOff,
-  Sparkles,
-  Users,
-  ShieldCheck,
-  Check,
 } from 'lucide-react-native';
 import { useAuth } from '../../src/providers/auth';
 import { extractErrorMessage } from '../../src/api/client';
@@ -54,44 +50,8 @@ const loginSchema = z.object({
 
 type LoginFormData = z.infer<typeof loginSchema>;
 
-interface DemoPersona {
-  id: string;
-  name: string;
-  role: string;
-  sub: string;
-  email: string;
-  IconComponent: typeof Dumbbell;
-}
-
-const DEMO_PERSONAS: DemoPersona[] = [
-  {
-    id: 'alex',
-    name: 'Alex',
-    role: 'Member',
-    sub: 'Lifter',
-    email: 'alex.member@example.com',
-    IconComponent: Dumbbell,
-  },
-  {
-    id: 'marcus',
-    name: 'Marcus',
-    role: 'Coach',
-    sub: 'Trainer',
-    email: 'coach.marcus@apexfit.com',
-    IconComponent: Users,
-  },
-  {
-    id: 'david',
-    name: 'David',
-    role: 'Owner',
-    sub: 'Admin',
-    email: 'owner@apexfit.com',
-    IconComponent: ShieldCheck,
-  },
-];
-
 export default function LoginScreen() {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const styles = useStyles();
   const router = useRouter();
   const { login } = useAuth();
@@ -99,7 +59,6 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [selectedPersona, setSelectedPersona] = useState<string | null>(null);
   const passwordRef = useRef<TextInput>(null);
 
   const shakeX = useSharedValue(0);
@@ -119,7 +78,6 @@ export default function LoginScreen() {
   const {
     control,
     handleSubmit,
-    setValue,
     formState: { errors },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -154,14 +112,6 @@ export default function LoginScreen() {
   const onInvalid = () => {
     haptics.warning();
     shake();
-  };
-
-  const fillDemoCredentials = (persona: DemoPersona) => {
-    haptics.selection();
-    setSelectedPersona(persona.id);
-    setValue('email', persona.email, { shouldValidate: true });
-    setValue('password', 'fitlog123', { shouldValidate: true });
-    setServerError(null);
   };
 
   return (
@@ -263,10 +213,7 @@ export default function LoginScreen() {
                         label="Email"
                         placeholder="you@example.com"
                         value={value}
-                        onChangeText={(val) => {
-                          setSelectedPersona(null);
-                          onChange(val);
-                        }}
+                        onChangeText={onChange}
                         onBlur={onBlur}
                         keyboardType="email-address"
                         autoCapitalize="none"
@@ -291,10 +238,7 @@ export default function LoginScreen() {
                         label="Password"
                         placeholder="••••••••"
                         value={value}
-                        onChangeText={(val) => {
-                          setSelectedPersona(null);
-                          onChange(val);
-                        }}
+                        onChangeText={onChange}
                         onBlur={onBlur}
                         ref={passwordRef}
                         secureTextEntry={!showPassword}
@@ -349,72 +293,6 @@ export default function LoginScreen() {
                     style={styles.submitBtn}
                   />
 
-                  {/* Quick Demo Access Personas */}
-                  <View style={styles.demoSection}>
-                    <View style={styles.demoDividerRow}>
-                      <View style={styles.demoDividerLine} />
-                      <View style={styles.demoDividerBadge}>
-                        <Sparkles size={12} color={colors.primaryLight} />
-                        <Text style={styles.demoDividerText}>QUICK DEMO LOGIN</Text>
-                      </View>
-                      <View style={styles.demoDividerLine} />
-                    </View>
-
-                    <View style={styles.demoCardsRow}>
-                      {DEMO_PERSONAS.map((persona) => {
-                        const isSelected = selectedPersona === persona.id;
-                        const PersonaIcon = persona.IconComponent;
-                        return (
-                          <TouchableOpacity
-                            key={persona.id}
-                            style={[
-                              styles.demoCard,
-                              isSelected && styles.demoCardActive,
-                            ]}
-                            activeOpacity={0.75}
-                            onPress={() => fillDemoCredentials(persona)}
-                          >
-                            <View
-                              style={[
-                                styles.demoCardIconWrap,
-                                isSelected && styles.demoCardIconWrapActive,
-                              ]}
-                            >
-                              {isSelected ? (
-                                <Check size={14} color={colors.primaryLight} strokeWidth={2.5} />
-                              ) : (
-                                <PersonaIcon size={14} color={colors.textMuted} />
-                              )}
-                            </View>
-                            <Text
-                              style={[
-                                styles.demoCardName,
-                                isSelected && styles.demoCardNameActive,
-                              ]}
-                              numberOfLines={1}
-                            >
-                              {persona.name}
-                            </Text>
-                            <View
-                              style={[
-                                styles.demoCardRolePill,
-                                isSelected && styles.demoCardRolePillActive,
-                              ]}
-                            >
-                              <Text
-                                style={[
-                                  styles.demoCardRoleText,
-                                  isSelected && styles.demoCardRoleTextActive,
-                                ]}
-                              >
-                                {persona.role}
-                              </Text>
-                            </View>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-                  </View>
 
                   {/* Sign Up Link */}
                   <View style={styles.footerRow}>

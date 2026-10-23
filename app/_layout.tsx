@@ -12,6 +12,7 @@ import { ToastProvider } from '../src/components/ui';
 import { OfflineBanner } from '../src/components/OfflineBanner';
 import { ThemeProvider, useTheme } from '../src/theme';
 import { wireOfflineQueueTriggers } from '../src/lib/offlineQueue';
+import { invalidateTrackingData } from '../src/lib/queries';
 import { CalendarProvider } from '../src/providers/calendar';
 
 const queryClient = new QueryClient({
@@ -36,7 +37,9 @@ if (Platform.OS !== 'web') {
   });
 }
 
-wireOfflineQueueTriggers();
+wireOfflineQueueTriggers(() => {
+  void invalidateTrackingData(queryClient);
+});
 
 const modal = { presentation: 'modal', animation: 'slide_from_bottom' } as const;
 
@@ -69,6 +72,8 @@ function RootNavigator() {
         <Stack.Screen name="plan" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="onboarding" options={{ ...modal, gestureEnabled: false }} />
         <Stack.Screen name="plan-select" options={modal} />
+        <Stack.Screen name="gym/join" options={modal} />
+        <Stack.Screen name="invite/[token]" options={modal} />
       </Stack>
       <OfflineBanner />
     </>

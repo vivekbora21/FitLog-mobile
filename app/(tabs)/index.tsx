@@ -48,8 +48,9 @@ import {
 import { useTabBarClearance } from '../../src/components/navigation/TabBar';
 import { radius, spacing, makeStyles, useTheme } from '../../src/theme';
 import { formatNumber, calculateMacroPercentage } from '../../src/types';
-import { getGreeting, getLastSevenDays, toDateKey } from '../../src/lib/format';
+import { getGreeting, toDateKey } from '../../src/lib/format';
 import { haptics } from '../../src/lib/haptics';
+import { createIdempotencyKey } from '../../src/lib/id';
 import { ResumeWorkoutBanner } from '../../src/features/workout/ResumeWorkoutBanner';
 import { invalidateTrackingData } from '../../src/lib/queries';
 import { getRoutineExerciseDisplayName } from '../../src/lib/workout';
@@ -97,7 +98,7 @@ export default function DashboardScreen() {
   const todayKey = toDateKey(new Date());
 
   const waterMutation = useMutation({
-    mutationFn: (ml: number) => api.updateWater(todayKey, ml),
+    mutationFn: (ml: number) => api.updateWater(todayKey, ml, createIdempotencyKey()),
     onSuccess: () => invalidateTrackingData(queryClient),
     onError: (err) => {
       haptics.error();
@@ -106,6 +107,18 @@ export default function DashboardScreen() {
   });
 
   const [activeDayModal, setActiveDayModal] = useState<string | null>(null);
+
+  const prs = useMemo(() => stats?.recent_prs || [], [stats?.recent_prs]);
+  // Hooks must run unconditionally on every render — this one was previously
+  // declared after the loading/error early returns below, so it ran on some
+  // renders of this component instance but not others.
+  const todayPrs = useMemo(() => {
+    if (!prs || !Array.isArray(prs)) return [];
+    return prs.filter((pr: any) => {
+      if (!pr.achieved_at) return false;
+      return toDateKey(new Date(pr.achieved_at)) === todayKey;
+    });
+  }, [prs, todayKey]);
 
   if (isStatsLoading && !stats) {
     return (
@@ -131,7 +144,6 @@ export default function DashboardScreen() {
   const nutrition = stats?.nutrition;
   const journey = stats?.journey;
   const dailyLog = stats?.daily_log;
-  const prs = stats?.recent_prs || [];
   const heatmap = stats?.activity_heatmap || {};
 
   const todayCalendarDay = stats?.calendar_days?.[todayKey];
@@ -180,14 +192,6 @@ export default function DashboardScreen() {
     todayCalendarDay?.exercises_count ??
     exerciseCount;
 
-  const todayPrs = useMemo(() => {
-    if (!prs || !Array.isArray(prs)) return [];
-    return prs.filter((pr: any) => {
-      if (!pr.achieved_at) return false;
-      return toDateKey(new Date(pr.achieved_at)) === todayKey;
-    });
-  }, [prs, todayKey]);
-
   const journeyMode = stats?.journey?.mode || (user?.profile?.fitness_goal === 'FAT_LOSS' ? 'CUT' : (user?.profile?.fitness_goal === 'HYPERTROPHY' || user?.profile?.fitness_goal === 'STRENGTH') ? 'BULK' : 'CUT');
   const isBulk = journeyMode === 'BULK';
   const isCut = journeyMode === 'CUT';
@@ -222,7 +226,11 @@ export default function DashboardScreen() {
   const waterMl = nutrition?.water_consumed_ml || 0;
   const waterCups = Math.round(waterMl / 250);
   const waterTargetCups = Math.round((nutrition?.water_target_ml || 2500) / 250);
-  const waterPct = calculateMacroPercentage(waterCups, waterTargetCups);
+  // Use the backend's own ml-based percent (adherence.water.percent) rather than
+  // recomputing from rounded whole-cup counts, which can diverge sharply from the
+  // real percentage (e.g. 600/2500ml is 24% backend-side but rounds to 2/10 = 20%
+  // cups-side).
+  const waterPct = stats?.adherence?.water?.percent ?? calculateMacroPercentage(waterCups, waterTargetCups);
   const steps = dailyLog?.steps || 0;
 
   const workoutsThisWeek = stats?.workouts_this_week ?? 0;
@@ -649,9 +657,9 @@ export default function DashboardScreen() {
           />
           <MetricCard
             label="Steps"
-            value={steps ? formatNumber(steps) : '0'}
-            target="10k"
-            percentage={steps ? Math.min(100, Math.round((steps / 10000) * 100)) : 0}
+            value={dailyLog?.steps != null ? formatNumber(steps) : 'Not logged'}
+            target={stats?.adherence?.steps?.target ? `${formatNumber(stats.adherence.steps.target)}` : '10k'}
+            percentage={dailyLog?.steps != null ? Math.min(100, Math.round(stats?.adherence?.steps?.percent ?? ((steps / (stats?.adherence?.steps?.target || 10000)) * 100))) : 0}
             accentColor={colors.amber}
             delay={600}
             icon={<Footprints size={14} color={colors.amber} />}

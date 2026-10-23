@@ -18,7 +18,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, useWatch, Controller } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -84,7 +84,7 @@ const signupSchema = z
 type SignupFormData = z.infer<typeof signupSchema>;
 
 export default function SignupScreen() {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const styles = useStyles();
   const router = useRouter();
   const { register: registerUser } = useAuth();
@@ -117,7 +117,6 @@ export default function SignupScreen() {
     control,
     handleSubmit,
     setError,
-    watch,
     formState: { errors },
   } = useForm<SignupFormData>({
     resolver: zodResolver(signupSchema),
@@ -130,8 +129,8 @@ export default function SignupScreen() {
     },
   });
 
-  const passwordValue = watch('password') || '';
-  const confirmPasswordValue = watch('confirmPassword') || '';
+  const passwordValue = useWatch({ control, name: 'password' }) || '';
+  const confirmPasswordValue = useWatch({ control, name: 'confirmPassword' }) || '';
 
   // Password Strength Calculation
   const hasMinLength = passwordValue.length >= 8;

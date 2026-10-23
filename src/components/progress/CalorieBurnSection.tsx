@@ -8,6 +8,7 @@ import { useTheme } from '../../theme';
 import { useStyles } from './CalorieBurnSection.styles';
 import { formatNumber } from '../../types';
 import type { DashboardStats, CalorieBurnHistoryDay } from '../../types';
+import { toDateKey } from '../../lib/format';
 
 interface CalorieBurnSectionProps {
   dashboardStats?: DashboardStats | null;
@@ -50,7 +51,7 @@ function mondayOf(d: Date): Date {
 function buildWeekBuckets(history: CalorieBurnHistoryDay[], count: number): BarChartDatum[] {
   const byWeek = new Map<string, { sum: number; active: boolean }>();
   for (const d of history) {
-    const key = mondayOf(parseDateKey(d.date)).toISOString().slice(0, 10);
+    const key = toDateKey(mondayOf(parseDateKey(d.date)));
     const entry = byWeek.get(key) || { sum: 0, active: false };
     entry.sum += d.calories_burned;
     if (d.has_workout) entry.active = true;

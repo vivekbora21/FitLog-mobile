@@ -35,7 +35,7 @@ import { getFailedCount, getPendingCount } from '../../src/lib/offlineQueue';
 import { Avatar, Badge, Button, PressableScale, ProgressRing, ScreenHeader } from '../../src/components/ui';
 import { useTabBarClearance } from '../../src/components/navigation/TabBar';
 import { radius, spacing, type ThemePreference, makeStyles, useTheme } from '../../src/theme';
-import { humanize, calculateAge, formatDobDisplay, calculateBMI, getBMICategory } from '../../src/lib/format';
+import { humanize, calculateAge, formatDobDisplay, calculateBMI, getBMICategory, toDateKey } from '../../src/lib/format';
 import { haptics } from '../../src/lib/haptics';
 
 const enter = (i: number) => FadeInDown.delay(60 + i * 70).duration(420);
@@ -72,7 +72,7 @@ export default function ProfileScreen() {
     haptics.selection();
     try {
       const bytes = await api.exportUserDataPdf();
-      const file = new File(Paths.cache, `fitlog-export-${Date.now()}.pdf`);
+      const file = new File(Paths.cache, `fitlog-export-${toDateKey(new Date())}.pdf`);
       file.create({ overwrite: true });
       file.write(bytes);
 
@@ -282,29 +282,36 @@ export default function ProfileScreen() {
         </Animated.View>
 
         {/* Memberships */}
-        {memberships.length > 0 && (
-          <Animated.View entering={enter(1)}>
-            <Text style={styles.groupLabel}>Gym memberships</Text>
-            <View style={styles.group}>
-              {memberships.map((m, i) => (
-                <SettingsRow
-                  key={m.id}
-                  first={i === 0}
-                  icon={<Building2 size={18} color={colors.primaryLight} />}
-                  iconTint={colors.primarySurface}
-                  title={m.gym_name || 'FitLog Gym'}
-                  subtitle={humanize(m.role)}
-                  right={
-                    <Badge
-                      label={m.status}
-                      tone={m.status === 'ACTIVE' ? 'emerald' : m.status === 'SUSPENDED' ? 'rose' : 'slate'}
-                    />
-                  }
-                />
-              ))}
-            </View>
-          </Animated.View>
-        )}
+        <Animated.View entering={enter(1)}>
+          <Text style={styles.groupLabel}>Gym memberships</Text>
+          <View style={styles.group}>
+            {memberships.map((m, i) => (
+              <SettingsRow
+                key={m.id}
+                first={i === 0}
+                icon={<Building2 size={18} color={colors.primaryLight} />}
+                iconTint={colors.primarySurface}
+                title={m.gym_name || 'FitLog Gym'}
+                subtitle={humanize(m.role)}
+                right={
+                  <Badge
+                    label={m.status}
+                    tone={m.status === 'ACTIVE' ? 'emerald' : m.status === 'SUSPENDED' ? 'rose' : 'slate'}
+                  />
+                }
+              />
+            ))}
+            <SettingsRow
+              first={memberships.length === 0}
+              icon={<Building2 size={18} color={colors.primaryLight} />}
+              iconTint={colors.primarySurface}
+              title="Join a gym"
+              subtitle="Browse gyms and join one as a member"
+              onPress={() => router.push('/gym/join')}
+              right={<ChevronRight size={18} color={colors.textMuted} />}
+            />
+          </View>
+        </Animated.View>
 
         {/* Appearance */}
         <Animated.View entering={enter(2)}>

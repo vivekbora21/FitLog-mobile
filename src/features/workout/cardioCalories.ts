@@ -8,7 +8,7 @@
  *      account for both speed and incline.
  *   3. Otherwise → MET × body weight × time, with MET scaled by intensity zone.
  */
-import { parseNumberInput } from '../../lib/format';
+import { parseDateKey, parseNumberInput } from '../../lib/format';
 
 export type CardioModality =
   | 'WALK_RUN'
@@ -75,7 +75,10 @@ function intensityMultiplier(intensity?: string): number {
 
 export function ageFromDateOfBirth(dob?: string | null, today = new Date()): number | null {
   if (!dob) return null;
-  const birth = new Date(dob);
+  // dob is a date-only string (YYYY-MM-DD); new Date(dob) parses that as UTC
+  // midnight, which can render as the prior day in local time and shift the
+  // computed age by a year near a birthday for anyone west of UTC.
+  const birth = parseDateKey(dob);
   if (Number.isNaN(birth.getTime())) return null;
   let age = today.getFullYear() - birth.getFullYear();
   const m = today.getMonth() - birth.getMonth();

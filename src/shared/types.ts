@@ -37,6 +37,7 @@ export interface User {
   avatar_url?: string | null;
   profile?: UserProfile;
   memberships: GymMembership[];
+  role: 'SUPER_ADMIN' | 'USER';
 }
 
 export interface MuscleGroup {
@@ -134,6 +135,7 @@ export interface WorkoutSet {
   weight_kg: number;
   reps: number;
   rpe?: number | null;
+  rir?: number | null;
   completed: boolean;
   duration_seconds?: number | null;
   distance_km?: number | null;
@@ -383,6 +385,7 @@ export interface CalorieBurnHistoryResponse {
 
 export interface MacroTarget {
   id: string;
+  user?: string;
   daily_calories: number;
   protein_g: number;
   carbs_g: number;
@@ -494,6 +497,23 @@ export interface Gym {
   equipment: { id: string; name: string; category: string; quantity: number }[];
   members_count: number;
   created_at: string;
+}
+
+// Shape returned by GET /gyms/directory/ -- a public, read-only listing for
+// self-service joining. Narrower than Gym (no phone/email/branches/equipment,
+// since those are staff-only operational details).
+export interface GymDirectoryEntry {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  address: string;
+  city: string;
+  state: string;
+  country: string;
+  logo_url?: string | null;
+  business_type: string;
+  members_count: number;
 }
 
 export interface GymInvitation {
@@ -779,14 +799,14 @@ export interface JourneyPacingData {
     status: string;
     score: number;
     message: string;
-    tracked_lifts: Array<{
+    tracked_lifts: {
       exercise: string;
       max_weight_kg: number;
       reps: number;
       estimated_1rm: number;
       achieved_at: string;
       summary?: string;
-    }>;
+    }[];
   } | null;
   recovery?: {
     status: string;
@@ -1110,12 +1130,17 @@ export interface JourneyDayCompletedSession {
 export interface JourneyDay {
   id: string;
   day_number: number;
+  calendar_date?: string | null;
   label: string;
   is_optional: boolean;
-  status: 'UPCOMING' | 'COMPLETED' | 'MISSED';
+  status: 'UPCOMING' | 'COMPLETED' | 'MISSED' | 'REST' | 'SKIPPED';
   routine: string;
   routine_details?: Routine;
   completed_session?: JourneyDayCompletedSession | null;
+  workout_payload?: BlueprintWorkoutExercise[] | null;
+  meal_payload?: Record<string, BlueprintMealSlot> | null;
+  macro_targets?: PlanMacroTargets | null;
+  expected_weight_kg?: number | null;
 }
 
 export interface JourneyWeightLogEntry {
@@ -1339,4 +1364,246 @@ export interface PlanDayTargets {
 export interface PlanFeasibility {
   status: 'safe' | 'aggressive' | 'unrealistic';
   message: string;
+}
+
+// ============================================================================
+// WORKOUT PLAN & PROGRAM MODELS
+// ============================================================================
+
+export interface ProgramDay {
+  id: string;
+  day_number: number;
+  calendar_date?: string | null;
+  label: string;
+  is_optional: boolean;
+  status: 'UPCOMING' | 'COMPLETED' | 'MISSED' | 'REST' | 'SKIPPED';
+  routine?: string | null;
+  routine_details?: Routine | null;
+  completed_session_id?: string | null;
+  completed_session_title?: string | null;
+  completed_exercise_count?: number;
+  completed_duration_seconds?: number | null;
+  completed_volume_kg?: number | null;
+  completed_session?: WorkoutSession | null;
+  workout_payload?: BlueprintWorkoutExercise[] | null;
+  meal_payload?: Record<string, BlueprintMealSlot> | null;
+  macro_targets?: PlanMacroTargets | null;
+  expected_weight_kg?: number | null;
+}
+
+export interface WorkoutPlanProgram {
+  id: string;
+  name: string;
+  mode?: JourneyMode;
+  mode_label?: string;
+  start_date: string;
+  original_end_date?: string | null;
+  effective_end_date?: string | null;
+  current_day: number;
+  duration_days: number;
+  start_weight_kg?: number | null;
+  target_weight_kg?: number | null;
+  target_weekly_rate_kg?: number | null;
+  target_cardio_minutes_early?: number;
+  target_cardio_minutes_later?: number;
+  /** Which weekdays (1=Mon..7=Sun) are currently configured as training days
+   * going forward; everything else is a rest day. */
+  weekdays?: number[];
+}
+
+export interface UpdatePlanWeekdaysResponse {
+  updated_days: number;
+  weekdays: number[];
+}
+
+export interface WorkoutPlanResponse {
+  program: WorkoutPlanProgram | null;
+  plan_state?: PlanState;
+  days: ProgramDay[];
+}
+
+export type WorkoutPlan = WorkoutPlanResponse;
+
+export interface WorkoutDayView {
+  id: string;
+  day_number: number;
+  calendar_date: string;
+  label: string;
+  status: ProgramDay['status'];
+  is_optional: boolean;
+  routine?: string | null;
+  routine_details?: ProgramDay['routine_details'];
+  completed_session_id?: string | null;
+  completed_session_title?: string | null;
+}
+
+export interface LastPerformance {
+  date: string;
+  sets: { set_type: WorkoutSet['set_type']; weight_kg: number; reps: number }[];
+}
+
+export interface RecentExercise {
+  id: string;
+  name: string;
+  primary_muscle_name: string;
+  primary_muscle_slug: string;
+  last_date: string;
+}
+
+// ============================================================================
+// WORKOUT SESSION LOGGING PAYLOADS
+// ============================================================================
+
+export interface WorkoutSetPayload {
+  set_number: number;
+  set_type: 'WARMUP' | 'NORMAL' | 'DROP' | 'FAILURE';
+  weight_kg: number;
+  reps: number;
+  rpe?: number | null;
+  rir?: number | null;
+  completed: boolean;
+  duration_seconds?: number | null;
+  distance_km?: number | null;
+  calories?: number | null;
+}
+
+export interface WorkoutExercisePayload {
+  exercise: string;
+  order: number;
+  rest_seconds?: number;
+  notes?: string;
+  sets: WorkoutSetPayload[];
+}
+
+export interface WorkoutSessionPayload {
+  title?: string;
+  name?: string;
+  routine?: string | null;
+  started_at: string;
+  completed_at?: string;
+  duration_seconds?: number;
+  duration_minutes?: number;
+  notes?: string;
+  overall_rpe?: number | null;
+  rating?: number | null;
+  idempotency_key?: string;
+  program_day_id?: string | null;
+  day_number?: number | null;
+  exercises: WorkoutExercisePayload[];
+}
+
+// ============================================================================
+// BODY MEASUREMENTS & TRACKING PAYLOADS
+// ============================================================================
+
+export interface MeasurementOverviewItem {
+  key: string;
+  label: string;
+  category: string;
+  target_type: 'reduction' | 'hypertrophy' | 'neutral';
+  icon_type: string;
+  current_cm: number | null;
+  baseline_cm: number | null;
+  diff_cm: number | null;
+  diff_pct: number | null;
+}
+
+export interface MeasurementSymmetryItem {
+  label: string;
+  icon_type: string;
+  left_cm: number;
+  right_cm: number;
+  diff_cm: number;
+  is_balanced: boolean;
+  left_ratio: number;
+  right_ratio: number;
+}
+
+export interface MeasurementSummaryData {
+  has_data: boolean;
+  total_logs: number;
+  kpis?: {
+    waist_change?: {
+      baseline_cm: number | null;
+      current_cm: number | null;
+      diff_cm: number | null;
+      diff_pct: number | null;
+      sparkline: number[];
+    };
+    shoulder_to_waist?: {
+      ratio: number | null;
+      target: number;
+      progress_pct: number;
+    };
+    chest_to_waist?: {
+      ratio: number | null;
+      target: number;
+      progress_pct: number;
+    };
+    measurements_logged?: {
+      total: number;
+      recent_pill: string | null;
+    };
+  };
+  overview?: MeasurementOverviewItem[];
+  symmetry?: MeasurementSymmetryItem[];
+  baseline_date?: string;
+  latest_date?: string;
+  dates?: string[];
+}
+
+export interface CheckpointRow {
+  key: string;
+  site: string;
+  target_type: 'reduction' | 'hypertrophy' | 'neutral';
+  val_a_cm: number | null;
+  val_b_cm: number | null;
+  diff_cm: number | null;
+  diff_pct: number | null;
+}
+
+export interface MeasurementCompareResponse {
+  date_a: string;
+  date_b: string;
+  rows: CheckpointRow[];
+}
+
+// ============================================================================
+// DASHBOARD & ANALYTICS TRENDS
+// ============================================================================
+
+export interface WeightTrendPoint {
+  date: string;
+  label: string;
+  weight_kg: number;
+  waist_cm?: number | null;
+}
+
+export interface VolumeTrendPoint {
+  date: string;
+  label: string;
+  title?: string;
+  volume_kg: number;
+}
+
+export interface NutritionTrendPoint {
+  date: string;
+  label: string;
+  calories: number;
+  calories_target: number;
+  protein: number;
+  protein_target: number;
+}
+
+export interface CaloriesBurnedTrendPoint {
+  date: string;
+  label: string;
+  calories_burned: number;
+}
+
+export interface DashboardTrends {
+  weight?: WeightTrendPoint[];
+  volume?: VolumeTrendPoint[];
+  nutrition?: NutritionTrendPoint[];
+  calories_burned?: CaloriesBurnedTrendPoint[];
 }

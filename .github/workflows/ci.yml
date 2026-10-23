@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - run: npm ci
+
+      - run: npx tsc --noEmit
+
+      # Pre-existing lint debt (8 errors, 60 warnings) predates this workflow and
+      # isn't fixed yet — non-blocking for now so it doesn't fail every PR, but
+      # still visible in the job output. Make this blocking once the debt is cleared.
+      - run: npx expo lint
+        continue-on-error: true

@@ -6,19 +6,14 @@ import {
   Share,
   StyleSheet,
   Dimensions,
-  Platform,
 } from 'react-native';
 import Animated, {
-  FadeIn,
   FadeInDown,
   FadeInUp,
   FadeOut,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
-  withRepeat,
-  withSequence,
-  withSpring,
   withTiming,
   Easing,
 } from 'react-native-reanimated';

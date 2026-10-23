@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../api/client';
 import { getAccessToken } from '../lib/secureStore';
 import { getCachedUser, setCachedUser, clearCachedUser } from '../lib/userCache';
@@ -53,6 +54,7 @@ function syncDeviceTimezone(userData: User) {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const queryClient = useQueryClient();
 
   const applyUser = useCallback((userData: User) => {
     setUser(userData);
@@ -72,8 +74,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await clearCachedUser();
       setUser(null);
       setOfflineQueueUser(null);
+      // A second user signing in on the same device within the query
+      // staleTime window must never see the first user's cached screens.
+      queryClient.clear();
     }
-  }, []);
+  }, [queryClient]);
 
   const refreshUser = useCallback(async () => {
     try {

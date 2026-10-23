@@ -16,21 +16,15 @@ import {
   Image,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
   Alert,
   ActivityIndicator,
   Modal,
   Dimensions,
   TextInput,
   Switch,
-  Platform,
 } from 'react-native';
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
 import Animated, {
-  FadeIn,
-  FadeInDown,
-  FadeOut,
-  runOnJS,
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated';
@@ -40,32 +34,26 @@ import Svg, {
   Stop,
   Line,
   Ellipse,
-  Rect,
   Circle,
-  Path,
 } from 'react-native-svg';
 import {
   Camera,
   ChevronLeft,
   ChevronRight,
   Lock,
-  Plus,
   Trash2,
   X,
-  Layers,
   SlidersHorizontal,
   Eye,
   EyeOff,
   Sparkles,
   Calendar,
   Scale,
-  Check,
-  RotateCcw,
 } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { radius, spacing, useTheme } from '../../theme';
-import { useStyles, THUMB_SIZE } from './ProgressPhotoGallery.styles';
-import { Badge, Button, Card, PressableScale } from '../ui';
+import { spacing, useTheme } from '../../theme';
+import { useStyles } from './ProgressPhotoGallery.styles';
+import { Button, PressableScale } from '../ui';
 import { api, extractErrorMessage } from '../../api/client';
 import { toDateKey } from '../../lib/format';
 import { haptics } from '../../lib/haptics';
@@ -999,7 +987,6 @@ function BeforeAfterSplitSlider({
   photoA: ProgressPhoto;
   photoB: ProgressPhoto;
 }) {
-  const { colors } = useTheme();
   const styles = useStyles();
   const [containerWidth, setContainerWidth] = useState(SCREEN_WIDTH - spacing.xl * 2);
   const containerHeight = Math.round(containerWidth * 1.33);
@@ -1010,6 +997,9 @@ function BeforeAfterSplitSlider({
   const updatePosition = useCallback((x: number) => {
     'worklet';
     const clamped = Math.max(10, Math.min(containerWidth - 10, x));
+    // Reanimated's whole API is built on mutating `.value` imperatively — this is
+    // not a stray mutation bug, just a pattern the React Compiler lint rule can't tell apart from one.
+    // eslint-disable-next-line react-hooks/immutability
     sliderPosition.value = clamped;
   }, [containerWidth, sliderPosition]);
 
@@ -1055,6 +1045,7 @@ function BeforeAfterSplitSlider({
         const w = e.nativeEvent.layout.width;
         if (w > 50) {
           setContainerWidth(w);
+          // eslint-disable-next-line react-hooks/immutability -- see comment above
           sliderPosition.value = w * 0.5;
         }
       }}

@@ -24,6 +24,7 @@ import {
 } from 'lucide-react-native';
 import { api, extractErrorMessage, type ProgramDay } from '../src/api/client';
 import { ExercisePicker } from '../src/features/workout/ExercisePicker';
+import { EditDayModal, type EditableExercise } from '../src/features/workout/EditDayModal';
 import {
   Badge,
   Button,
@@ -37,6 +38,7 @@ import {
   SnapStatusButton,
   WeekCalendar,
 } from '../src/components/ui';
+import { WEEKDAY_OPTIONS } from '../src/components/plan-wizard';
 import { radius, spacing, makeStyles, useTheme } from '../src/theme';
 import { formatDateKey, formatDuration, formatVolume, toDateKey } from '../src/lib/format';
 import { haptics } from '../src/lib/haptics';
@@ -122,6 +124,10 @@ export default function PlanScreen() {
   const completedWorkouts = planState?.completed_workout_count ?? completed;
   const completionPercent = planState?.calendar_progress_percent ?? (completed / Math.max(duration, 1)) * 100;
   const remaining = planState?.remaining_calendar_days ?? Math.max(duration - completed, 0);
+  // Calendar-based, consistent with `remaining` above — current_day is a
+  // status-driven pointer (advances on completion/miss) and can drift from
+  // calendar days elapsed since start_date.
+  const displayDay = Math.min(duration, planState?.elapsed_calendar_days ?? currentDay);
   const workoutTitle = cleanWorkoutTitle(routine?.name) || cleanWorkoutTitle(day?.label) || 'Plan day unavailable';
   const workoutTemplateLabel = templateDayLabel(day?.label || routine?.name);
 
@@ -221,6 +227,45 @@ export default function PlanScreen() {
       Alert.alert("Couldn't update plan day", extractErrorMessage(err));
     },
   });
+
+  const [editingWeekdays, setEditingWeekdays] = useState(false);
+  const [draftWeekdays, setDraftWeekdays] = useState<number[]>([]);
+  const toggleDraftWeekday = (dayValue: number) => {
+    setDraftWeekdays((prev) =>
+      prev.includes(dayValue) ? prev.filter((d) => d !== dayValue) : [...prev, dayValue].sort((a, b) => a - b)
+    );
+  };
+  const weekdaysMutation = useMutation({
+    mutationFn: (weekdays: number[]) => api.updatePlanWeekdays(program!.id, weekdays),
+    onSuccess: async () => {
+      haptics.success();
+      setEditingWeekdays(false);
+      await queryClient.invalidateQueries({ queryKey: ['workoutPlan'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboardStats'] });
+    },
+    onError: (err) => {
+      haptics.error();
+      Alert.alert("Couldn't update rest days", extractErrorMessage(err));
+    },
+  });
+
+  const [editDayModalVisible, setEditDayModalVisible] = useState(false);
+  const [editDayModalKey, setEditDayModalKey] = useState(0);
+  const editableExercises: EditableExercise[] = useMemo(() => {
+    const source: any[] = exercises.length > 0 ? exercises : payloadExercises;
+    return source.map((ex) => ({
+      exercise_id: ex.swap ? ex.swap.exercise : (ex.exercise || ex.exercise_id),
+      exercise_name: ex.swap ? ex.swap.exercise_name : (ex.exercise_name || ex.name || 'Exercise'),
+      primary_muscle: ex.swap ? (ex.swap.primary_muscle ?? undefined) : (ex.primary_muscle || ex.focus),
+      target_sets: ex.target_sets ?? ex.sets ?? 3,
+      target_reps: String(ex.target_reps ?? ex.reps ?? '8-12'),
+      rest_seconds: ex.rest_seconds ?? 90,
+      target_rpe: ex.target_rpe ?? ex.rpe ?? null,
+      suggested_weight_kg: ex.suggested_weight_kg ?? null,
+      focus: ex.focus || '',
+      notes: ex.notes || '',
+    }));
+  }, [exercises, payloadExercises]);
 
   const [swapTarget, setSwapTarget] = useState<{ dayNumber: number; routineExerciseId: string } | null>(null);
   const swapMutation = useMutation({
@@ -382,7 +427,7 @@ export default function PlanScreen() {
 
               <Card elevated style={styles.overviewCard}>
                 <View style={styles.overviewRow}>
-                  <Text style={styles.overviewStrong}>Day {currentDay} of {duration}</Text>
+                  <Text style={styles.overviewStrong}>Day {displayDay} of {duration}</Text>
                   <Text style={styles.overviewMuted}>
                     {currentDayDate ? `${currentDayDate.formattedShort} · ` : ''}
                     {completedWorkouts} completed
@@ -434,8 +479,73 @@ export default function PlanScreen() {
               </Card>
             </Animated.View>
 
+            {/* Rest days editor: changes which upcoming weekdays are training vs.
+                rest. Only days not yet reached are affected -- history stays put. */}
+            <Animated.View entering={enter(1)}>
+              <Card elevated style={styles.overviewCard}>
+                <View style={styles.overviewRow}>
+                  <Text style={styles.overviewStrong}>Rest days</Text>
+                  {!editingWeekdays ? (
+                    <PressableScale
+                      haptic="selection"
+                      onPress={() => {
+                        setDraftWeekdays(program.weekdays ?? []);
+                        setEditingWeekdays(true);
+                      }}
+                    >
+                      <Text style={styles.editLink}>Edit</Text>
+                    </PressableScale>
+                  ) : null}
+                </View>
+
+                {!editingWeekdays ? (
+                  <Text style={styles.overviewMuted}>
+                    {program.weekdays && program.weekdays.length
+                      ? `Training ${program.weekdays.length} day${program.weekdays.length === 1 ? '' : 's'}/week · rest on ${WEEKDAY_OPTIONS.filter((w) => !program.weekdays!.includes(w.value)).map((w) => w.label).join(', ') || 'none'}`
+                      : 'No upcoming training days scheduled.'}
+                  </Text>
+                ) : (
+                  <>
+                    <Text style={styles.overviewMuted}>Pick your training days — everything else becomes rest.</Text>
+                    <View style={styles.weekdayRow}>
+                      {WEEKDAY_OPTIONS.map((w) => {
+                        const selected = draftWeekdays.includes(w.value);
+                        return (
+                          <PressableScale
+                            key={w.value}
+                            haptic="selection"
+                            onPress={() => toggleDraftWeekday(w.value)}
+                            style={[styles.weekdayChip, selected && styles.weekdayChipSelected]}
+                            accessibilityRole="checkbox"
+                            accessibilityState={{ checked: selected }}
+                            accessibilityLabel={w.label}
+                          >
+                            <Text style={[styles.weekdayText, selected && styles.weekdayTextSelected]}>{w.label}</Text>
+                          </PressableScale>
+                        );
+                      })}
+                    </View>
+                    <View style={styles.weekdayActionsRow}>
+                      <Button
+                        title="Cancel"
+                        variant="ghost"
+                        onPress={() => setEditingWeekdays(false)}
+                        disabled={weekdaysMutation.isPending}
+                      />
+                      <Button
+                        title="Save"
+                        onPress={() => weekdaysMutation.mutate(draftWeekdays)}
+                        loading={weekdaysMutation.isPending}
+                        disabled={draftWeekdays.length === 0}
+                      />
+                    </View>
+                  </>
+                )}
+              </Card>
+            </Animated.View>
+
             {/* Calendar view: keeps real completion dates aligned with program days. */}
-            <Animated.View entering={enter(1)} style={styles.calendarSection}>
+            <Animated.View entering={enter(2)} style={styles.calendarSection}>
               <WeekCalendar
                 selectedDate={calendarDate}
                 onSelectDate={selectCalendarDate}
@@ -1027,14 +1137,27 @@ export default function PlanScreen() {
                         ) : null}
 
                         {/* Exercises Section */}
-                        {exercises.length > 0 && (
+                        {(exercises.length > 0 || payloadExercises.length > 0) && (
                           <View style={styles.exerciseSectionHeader}>
                             <Text style={styles.exerciseSectionTitle}>Prescribed Exercises</Text>
                             <Text style={styles.exerciseSectionCount}>
-                              {exercises.length} movements
+                              {exercises.length || payloadExercises.length} movements
                             </Text>
                           </View>
                         )}
+
+                        <PressableScale
+                          haptic="selection"
+                          onPress={() => {
+                            setEditDayModalKey((k) => k + 1);
+                            setEditDayModalVisible(true);
+                          }}
+                          style={styles.editDayBtn}
+                          accessibilityLabel="Edit this day's workout"
+                        >
+                          <SlidersHorizontal size={13} color={colors.primaryLight} strokeWidth={2.4} />
+                          <Text style={styles.editDayBtnText}>Edit this day&apos;s workout</Text>
+                        </PressableScale>
 
                         {exercises.map((ex, i) => {
                           const raw = ex as any;
@@ -1311,6 +1434,17 @@ export default function PlanScreen() {
         }}
       />
 
+      {/* Manual edit of this day's exercise list -- sets/reps/rest/RPE/load/notes,
+          add/remove/reorder -- scoped to this day only. */}
+      <EditDayModal
+        key={editDayModalKey}
+        visible={editDayModalVisible}
+        onClose={() => setEditDayModalVisible(false)}
+        dayNumber={shownDay}
+        dayLabel={workoutTitle}
+        initialExercises={editableExercises}
+      />
+
       {/* Calendar Day Action Modal (Identical feature to Home Page WeekCalendar) */}
       {activeDayModal && (
         <DayActionModal
@@ -1392,6 +1526,43 @@ const useStyles = makeStyles(({ colors }) => ({
     fontSize: 13,
     fontWeight: '600',
     color: colors.textSecondary,
+  },
+  editLink: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.primaryLight,
+  },
+  weekdayRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  weekdayChip: {
+    width: 46,
+    height: 40,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  weekdayChipSelected: {
+    backgroundColor: colors.primarySurface,
+    borderColor: colors.primaryLight,
+  },
+  weekdayText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.textSecondary,
+  },
+  weekdayTextSelected: {
+    color: colors.primaryLight,
+  },
+  weekdayActionsRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: spacing.sm,
   },
   progressMeta: {
     flexDirection: 'row',
@@ -2038,6 +2209,23 @@ const useStyles = makeStyles(({ colors }) => ({
     paddingTop: spacing.xs + 2,
     borderTopWidth: 1,
     borderTopColor: colors.border,
+  },
+  editDayBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceElevated,
+    marginBottom: spacing.md,
+  },
+  editDayBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.primaryLight,
   },
   swapActionBtn: {
     flexDirection: 'row',

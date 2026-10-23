@@ -68,6 +68,7 @@ const BACKOFF_BASE_MS = 5_000; // 5s
 const BACKOFF_CAP_MS = 10 * 60_000; // 10 min
 
 let currentUserId: string | null = null;
+let onOperationSynced: (() => void) | null = null;
 
 /** Scopes the queue's storage key to the signed-in user, so switching accounts on a
  * shared device can't leak or replay one user's queued writes into another's data. */
@@ -222,6 +223,7 @@ export async function processQueue(): Promise<void> {
       try {
         await submitOperation(op);
         removeOperation(op.id);
+        onOperationSynced?.();
       } catch (err) {
         if (isAuthError(err)) {
           // Session is actually invalid (not just offline) — further attempts would
@@ -260,9 +262,10 @@ let wired = false;
 /** Call once from the root layout. Triggers a sync pass on reconnect and on app
  * foreground — the two moments a previously-failed queued write is most likely to
  * finally succeed. */
-export function wireOfflineQueueTriggers(): void {
+export function wireOfflineQueueTriggers(onSynced?: () => void): void {
   if (wired) return;
   wired = true;
+  onOperationSynced = onSynced ?? null;
   onlineManager.subscribe((online) => {
     if (online) void processQueue();
   });

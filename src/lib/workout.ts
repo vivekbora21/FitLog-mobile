@@ -4,7 +4,7 @@ import type { RoutineExercise, WorkoutExercise } from '../shared/types';
 export interface NormalizedWorkoutDay {
   id: string;
   day_number: number;
-  calendar_date: string;
+  calendar_date?: string | null;
   label: string;
   status: string;
   is_optional: boolean;

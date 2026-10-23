@@ -406,6 +406,9 @@ export default function LogWorkoutScreen() {
   );
 
   const buildPayload = (): Omit<WorkoutSessionPayload, 'routine'> => {
+    const linkedPlanDay = params.dayNumber
+      ? planQuery.data?.days?.find((d) => d.day_number === Number(params.dayNumber))
+      : usePlan ? planDay : null;
     let start: Date;
     let seconds: number;
     if (isLive) {
@@ -435,6 +438,8 @@ export default function LogWorkoutScreen() {
       started_at: start.toISOString(),
       duration_seconds: seconds,
       notes: notes.trim(),
+      program_day_id: linkedPlanDay?.id ?? null,
+      day_number: linkedPlanDay?.day_number ?? null,
       exercises: exercises
         .map((ex, i) => {
           const isCardio = ex.isCardio || isCardioExercise(ex.name, ex.muscle);
@@ -740,7 +745,7 @@ export default function LogWorkoutScreen() {
                 getDateProgramDayNumber(program?.start_date, date, program?.duration_days);
               const dObj = parseDateKey(date);
               const formattedDate = dObj.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-              return `${progDayNum ? `Day ${progDayNum} · ` : ''}${formatRelativeDay(dObj.toISOString())} (${formattedDate})`;
+              return `${progDayNum ? `Day ${progDayNum} · ` : ''}${formatRelativeDay(date)} (${formattedDate})`;
             })()}
           </Text>
         </View>

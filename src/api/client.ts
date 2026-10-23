@@ -41,84 +41,29 @@ import type {
   PlanPreviewResult,
   CreatePlanPayload,
   CreatePlanResponse,
+  UpdatePlanWeekdaysResponse,
   RecommendedTargets,
+  ProgramDay,
+  WorkoutPlan,
+  WorkoutDayView,
+  LastPerformance,
+  RecentExercise,
+  WorkoutSessionPayload,
+  GymDirectoryEntry,
+  GymMembership,
 } from '../types';
 
 export type MealType = MealEntry['meal_type'];
-export type { CalendarDayInfo, DayStatus };
-
-export interface ProgramDay {
-  id: string;
-  day_number: number;
-  calendar_date: string;
-  label: string;
-  is_optional: boolean;
-  status: 'UPCOMING' | 'COMPLETED' | 'MISSED' | 'REST';
-  routine?: string | null;
-  completed_session_id?: string | null;
-  completed_session_title?: string | null;
-  completed_exercise_count?: number;
-  completed_duration_seconds?: number | null;
-  completed_volume_kg?: number | null;
-  completed_session?: WorkoutSession | null;
-  workout_payload?: BlueprintWorkoutExercise[] | null;
-  routine_details?: {
-    id: string;
-    name: string;
-    description?: string;
-    exercises?: RoutineExercise[];
-  } | null;
-}
-
-export interface WorkoutPlan {
-  program: {
-    id: string;
-    name: string;
-    mode?: JourneyMode;
-    mode_label?: string;
-    start_date: string;
-    current_day: number;
-    duration_days: number;
-    start_weight_kg?: number | null;
-    target_weight_kg?: number | null;
-    original_end_date?: string | null;
-    effective_end_date?: string | null;
-    target_weekly_rate_kg?: number | null;
-  } | null;
-  plan_state?: {
-    start_date: string;
-    original_end_date: string;
-    effective_end_date: string;
-    duration_days: number;
-    effective_duration_days: number;
-    elapsed_calendar_days: number;
-    remaining_calendar_days: number;
-    calendar_progress_percent: number;
-    completed_workout_count: number;
-    missed_workout_count: number;
-    scheduled_workout_count: number;
-    completed_workout_dates: string[];
-    plan_status: 'ACTIVE' | 'COMPLETED';
-    extension_status: 'NONE' | 'DECLINED' | 'ACCEPTED';
-    extension_days: number;
-    extension_eligible: boolean;
-    near_completion: boolean;
-  };
-  days: ProgramDay[];
-}
-
-export interface WorkoutDayView {
-  id: string;
-  day_number: number;
-  calendar_date: string;
-  label: string;
-  status: ProgramDay['status'];
-  is_optional: boolean;
-  routine?: string | null;
-  routine_details?: ProgramDay['routine_details'];
-  completed_session_id?: string | null;
-  completed_session_title?: string | null;
-}
+export type {
+  CalendarDayInfo,
+  DayStatus,
+  ProgramDay,
+  WorkoutPlan,
+  WorkoutDayView,
+  LastPerformance,
+  RecentExercise,
+  WorkoutSessionPayload,
+};
 
 export function resolveDefaultApiUrl(): string {
   // 0. A hosted (https) backend configured via env always wins
@@ -163,35 +108,6 @@ export const TIMEOUT_MESSAGE = 'The server is taking too long to respond. Please
 export function isNetworkError(err: unknown): boolean {
   return err instanceof ApiError && (err.status === 0 || err.status === 408);
 }
-
-export interface LastPerformance {
-  date: string;
-  sets: { set_type: WorkoutSet['set_type']; weight_kg: number; reps: number }[];
-}
-
-export interface RecentExercise {
-  id: string;
-  name: string;
-  primary_muscle_name: string;
-  primary_muscle_slug: string;
-  last_date: string;
-}
-
-export type WorkoutSessionPayload = {
-  title: string;
-  routine?: string | null;
-  started_at: string;
-  duration_seconds: number;
-  notes?: string;
-  idempotency_key?: string;
-  exercises: {
-    exercise: string;
-    order: number;
-    rest_seconds?: number;
-    notes?: string;
-    sets: (Pick<WorkoutSet, 'set_number' | 'set_type' | 'weight_kg' | 'reps' | 'completed'> & { rpe?: number | null; rir?: number | null })[];
-  }[];
-};
 
 export class ApiError extends Error {
   status: number;
@@ -579,6 +495,25 @@ class ApiClient {
     return this.post<ProgramDay>('/workouts/sessions/swap-exercise/', payload);
   }
 
+  // Manually rewrites one program day's full exercise list (sets/reps/rest/RPE/load/
+  // notes, plus add/remove/reorder). Scoped to this day only -- does not mutate the
+  // shared Routine template, which other days may reuse. Returns the updated ProgramDay.
+  async editProgramDay(payload: {
+    day_number: number;
+    exercises: Array<{
+      exercise_id: string;
+      target_sets: number;
+      target_reps: string;
+      rest_seconds: number;
+      target_rpe?: number | null;
+      suggested_weight_kg?: number | null;
+      focus?: string;
+      notes?: string;
+    }>;
+  }): Promise<ProgramDay> {
+    return this.post<ProgramDay>('/workouts/sessions/edit-program-day/', payload);
+  }
+
   // Workouts
   async getTodaysWorkout(): Promise<{
     program?: {
@@ -641,18 +576,6 @@ class ApiClient {
     return this.get('/workouts/sessions/day-status/', { date: dateKey });
   }
 
-  // Archives the active journey (history is kept) and schedules a new one starting today.
-  async startJourney(payload: {
-    mode: JourneyMode;
-    duration_days: number;
-    name?: string;
-    blueprint?: string;
-    start_weight_kg?: number;
-    target_weight_kg?: number;
-  }): Promise<unknown> {
-    return this.post('/workouts/sessions/start-journey/', payload);
-  }
-
   // Guided plan builder
   async getBlueprints(): Promise<{ blueprints: Blueprint[] }> {
     return this.get<{ blueprints: Blueprint[] }>('/plans/blueprints/');
@@ -674,6 +597,13 @@ class ApiClient {
 
   async createPlan(payload: CreatePlanPayload): Promise<CreatePlanResponse> {
     return this.post<CreatePlanResponse>('/plans/', payload);
+  }
+
+  // Changes which weekdays are training/rest days on an already-active plan.
+  // Only days the member hasn't reached yet are affected -- history is
+  // never rewritten.
+  async updatePlanWeekdays(programId: string, weekdays: number[]): Promise<UpdatePlanWeekdaysResponse> {
+    return this.post<UpdatePlanWeekdaysResponse>(`/plans/${programId}/weekdays/`, { weekdays });
   }
 
   async recommendGoalWeight(payload: {
@@ -728,8 +658,11 @@ class ApiClient {
     return this.post<MacroTarget>('/nutrition/macro-targets/recommended/');
   }
 
-  async updateWater(dateStr: string, waterMl: number): Promise<NutritionDay> {
-    return this.patch<NutritionDay>(`/nutrition/${dateStr}/`, { water_consumed_ml: Math.max(0, waterMl) });
+  async updateWater(dateStr: string, waterMl: number, idempotencyKey?: string): Promise<NutritionDay> {
+    return this.patch<NutritionDay>(`/nutrition/${dateStr}/`, {
+      water_consumed_ml: Math.max(0, waterMl),
+      ...(idempotencyKey ? { idempotency_key: idempotencyKey } : {}),
+    });
   }
 
   // Pass `food` + `servings` to have the server compute macros; otherwise send name + calories explicitly.
@@ -979,6 +912,23 @@ class ApiClient {
 
   async deleteProgressPhoto(id: string): Promise<void> {
     await this.delete(`/progress/photos/${id}/`);
+  }
+
+  // Gyms & Memberships
+
+  // Browse all gyms (not just the caller's own) for self-service joining.
+  async getGymDirectory(search?: string): Promise<GymDirectoryEntry[]> {
+    return unwrapList(await this.get('/gyms/directory/', search ? { search } : undefined));
+  }
+
+  // Self-join as an ACTIVE MEMBER, without needing an owner-issued invitation.
+  async joinGym(gymId: string): Promise<GymMembership> {
+    return this.post<GymMembership>('/memberships/join/', { gym: gymId });
+  }
+
+  // Accepts a gym invitation token; the signed-in user's email must match the invite.
+  async acceptInvitation(token: string): Promise<GymMembership> {
+    return this.post<GymMembership>(`/invitations/${token}/accept/`);
   }
 }
 

@@ -13,7 +13,7 @@ import { haptics } from '../../lib/haptics';
  */
 function getNotifications(): typeof import('expo-notifications') | null {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
+     
     return require('expo-notifications') as typeof import('expo-notifications');
   } catch {
     return null;
