@@ -259,10 +259,10 @@ export function MealTemplateSheet({ visible, mealType, yesterdayMeals, planMealP
 
                     {/* Macro summary */}
                     <View style={styles.macroRow}>
-                      <MacroPill label="kcal" value={Math.round(macros.calories)} color={colors.amber} />
-                      <MacroPill label="P" value={Math.round(macros.protein_g)} color={colors.primaryLight} unit="g" />
-                      <MacroPill label="C" value={Math.round(macros.carbs_g)} color={colors.cyan} unit="g" />
-                      <MacroPill label="F" value={Math.round(macros.fat_g)} color={colors.violet} unit="g" />
+                      <MacroPill label="kcal" value={Math.round(macros.calories)} color={colors.calories} />
+                      <MacroPill label="P" value={Math.round(macros.protein_g)} color={colors.protein} unit="g" />
+                      <MacroPill label="C" value={Math.round(macros.carbs_g)} color={colors.carbs} unit="g" />
+                      <MacroPill label="F" value={Math.round(macros.fat_g)} color={colors.fat} unit="g" />
                     </View>
 
                     {/* Items preview */}

@@ -8,6 +8,7 @@ import { radius, spacing, makeStyles, useTheme } from '../../src/theme';
 import { haptics } from '../../src/lib/haptics';
 import { useAuth } from '../../src/providers/auth';
 import { humanize } from '../../src/lib/format';
+import { setPendingInviteToken } from '../../src/lib/pendingInvite';
 import type { GymMembership } from '../../src/types';
 
 type State = { status: 'loading' } | { status: 'success'; membership: GymMembership } | { status: 'error'; message: string };
@@ -24,6 +25,9 @@ export default function AcceptInvitationScreen() {
   useEffect(() => {
     if (authLoading) return;
     if (!isAuthenticated) {
+      // Stash the invite token so login/signup can send the user back here once
+      // they've authenticated, instead of silently losing the invite.
+      if (token) setPendingInviteToken(token);
       router.replace('/(auth)/login');
       return;
     }

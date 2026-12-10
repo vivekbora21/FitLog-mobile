@@ -38,6 +38,7 @@ import { extractErrorMessage } from '../../src/api/client';
 import { Button, Input, Card } from '../../src/components/ui';
 import { radius, spacing, makeStyles, useTheme } from '../../src/theme';
 import { haptics } from '../../src/lib/haptics';
+import { resolvePostAuthDestination } from '../../src/lib/authNav';
 
 const signupSchema = z
   .object({
@@ -132,20 +133,26 @@ export default function SignupScreen() {
   const passwordValue = useWatch({ control, name: 'password' }) || '';
   const confirmPasswordValue = useWatch({ control, name: 'confirmPassword' }) || '';
 
-  // Password Strength Calculation
+  // hasMinLength/hasLetter/hasNumberOrSymbol mirror the actual submit
+  // requirement and drive the criteria pills below. The strength *score*
+  // is cosmetic only, but is kept identical to the web app's
+  // getPasswordStrength() (frontend/src/lib/validation.ts) — scoring
+  // hasNumber/hasSpecial separately — so the same password doesn't show a
+  // different strength label depending on platform.
   const hasMinLength = passwordValue.length >= 8;
   const hasLetter = /[a-zA-Z]/.test(passwordValue);
   const hasNumberOrSymbol = /[0-9!@#$%^&*(),.?":{}|<>]/.test(passwordValue);
-  const isComplex =
-    passwordValue.length >= 10 &&
-    /[0-9]/.test(passwordValue) &&
-    /[!@#$%^&*(),.?":{}|<>]/.test(passwordValue);
+  const hasNumber = /[0-9]/.test(passwordValue);
+  const hasSpecial = /[!@#$%^&*(),.?":{}|<>]/.test(passwordValue);
 
   let strengthScore = 0;
   if (hasMinLength) strengthScore++;
   if (hasLetter) strengthScore++;
-  if (hasNumberOrSymbol) strengthScore++;
-  if (isComplex) strengthScore++;
+  if (hasNumber) strengthScore++;
+  if (hasSpecial) strengthScore++;
+  if (passwordValue.length >= 12 && strengthScore >= 3) {
+    strengthScore = 4;
+  }
 
   const strengthLabels = ['', 'Weak', 'Fair', 'Good', 'Strong'];
   const strengthLabel = strengthLabels[strengthScore] || '';
@@ -157,14 +164,16 @@ export default function SignupScreen() {
     setServerError(null);
     setIsSubmitting(true);
     try {
-      await registerUser({
+      const newUser = await registerUser({
         email: data.email.trim().toLowerCase(),
         password: data.password,
         first_name: data.firstName.trim(),
         last_name: data.lastName.trim(),
       });
       haptics.success();
-      router.replace('/onboarding');
+      // A brand-new account always needs onboarding, unless this signup was reached
+      // via a pending gym-invite link — resolvePostAuthDestination resumes that first.
+      router.replace(await resolvePostAuthDestination(newUser));
     } catch (err: any) {
       const msg = extractErrorMessage(err) || 'Failed to create account. Please try again.';
       setServerError(msg);

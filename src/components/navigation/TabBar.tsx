@@ -13,17 +13,16 @@ import { QuickAddSheet } from './QuickAddSheet';
 
 type TabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>>[0];
 
-export const TAB_BAR_HEIGHT = 64;
+export const TAB_BAR_HEIGHT = 66;
 const BAR_MARGIN = 12;
 const BAR_BORDER = 1;
-const FAB_SIZE = 52;
+const FAB_SIZE = 46;
 const SPRING = { damping: 20, stiffness: 220, mass: 0.8 };
 
 /** Bottom padding a tab screen's scroll content needs to clear the floating bar. */
 export function useTabBarClearance(): number {
   const insets = useSafeAreaInsets();
-  // The bar is absolutely positioned and the add FAB rises above its top edge.
-  return TAB_BAR_HEIGHT + Math.max(insets.bottom, BAR_MARGIN) + spacing.xxl;
+  return TAB_BAR_HEIGHT + Math.max(insets.bottom, BAR_MARGIN) + spacing.lg;
 }
 
 export function TabBar({ state, descriptors, navigation }: TabBarProps) {
@@ -159,9 +158,6 @@ function AddTabItem({ label, icon, onPress, onLongPress }: AddTabItemProps) {
       hitSlop={4}
     >
       <View style={styles.fab}>{icon}</View>
-      <Text style={styles.addLabel} numberOfLines={1}>
-        {label}
-      </Text>
     </Pressable>
   );
 }
@@ -172,16 +168,17 @@ const useStyles = makeStyles(({ colors, shadows }) => ({
     left: 0,
     right: 0,
     bottom: 0,
-    paddingHorizontal: BAR_MARGIN + 4,
+    paddingHorizontal: BAR_MARGIN + 2,
   },
   bar: {
     flexDirection: 'row',
     height: TAB_BAR_HEIGHT,
     backgroundColor: colors.tabBar,
-    borderRadius: radius.xl + 4,
+    borderRadius: 26,
     borderWidth: BAR_BORDER,
     borderColor: colors.borderSubtle,
-    overflow: 'visible',
+    paddingHorizontal: 6,
+    alignItems: 'center',
     ...shadows.card,
   },
   item: {
@@ -191,8 +188,8 @@ const useStyles = makeStyles(({ colors, shadows }) => ({
     gap: 3,
   },
   label: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontSize: 10.5,
+    fontWeight: '700',
     letterSpacing: -0.2,
   },
   labelFocused: {
@@ -201,20 +198,10 @@ const useStyles = makeStyles(({ colors, shadows }) => ({
   fab: {
     width: FAB_SIZE,
     height: FAB_SIZE,
-    borderRadius: FAB_SIZE / 2,
+    borderRadius: 16,
     backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: -(FAB_SIZE / 2 + 8),
-    borderWidth: 4,
-    borderColor: colors.tabBar,
     ...shadows.card,
-  },
-  addLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: colors.textMuted,
-    letterSpacing: -0.2,
-    marginTop: -2,
   },
 }));

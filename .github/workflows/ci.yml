@@ -26,3 +26,5 @@ jobs:
       # still visible in the job output. Make this blocking once the debt is cleared.
       - run: npx expo lint
         continue-on-error: true
+
+      - run: npx jest

@@ -139,12 +139,14 @@ const useStyles = makeStyles(({ colors }) => ({
   value: {
     fontSize: 22,
     fontWeight: '800',
+    fontVariant: ['tabular-nums'],
     color: colors.textPrimary,
   },
   target: {
     fontSize: 13,
     color: colors.textMuted,
     fontWeight: '500',
+    fontVariant: ['tabular-nums'],
   },
   progressContainer: {
     flexDirection: 'row',
@@ -159,6 +161,7 @@ const useStyles = makeStyles(({ colors }) => ({
   percentageText: {
     fontSize: 11,
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
     width: 32,
     textAlign: 'right',
   },

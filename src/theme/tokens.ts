@@ -7,6 +7,7 @@ export const lightColors = {
   canvas: '#EEF2F6',
   surface: '#FFFFFF',
   surfaceElevated: '#F8FAFC',
+  surfaceCardElevated: '#FFFFFF',
   surfaceHover: '#EEF2F6',
   surfaceHighlighted: '#F0FDFA',
   tabBar: 'rgba(255, 255, 255, 0.97)',
@@ -35,6 +36,12 @@ export const lightColors = {
   roseGlow: 'rgba(225, 29, 72, 0.15)',
   blue: '#2563EB',
 
+  // Macro & Nutrition Semantic Palette (shared with Web globals.css)
+  calories: '#EA580C',
+  protein: '#0284C7',
+  carbs: '#D97706',
+  fat: '#7C3AED',
+
   // Progress tracks — translucent so they read on both surface and surfaceElevated
   track: 'rgba(100, 116, 139, 0.14)',
 
@@ -59,6 +66,7 @@ export const darkColors: typeof lightColors = {
   canvas: '#0B0F19',
   surface: '#111827',
   surfaceElevated: '#1E293B',
+  surfaceCardElevated: '#1E293B',
   surfaceHover: '#283548',
   surfaceHighlighted: '#0F2423',
   tabBar: 'rgba(17, 24, 39, 0.97)',
@@ -68,9 +76,24 @@ export const darkColors: typeof lightColors = {
   borderBright: '#475569',
   borderGlow: 'rgba(15, 118, 110, 0.4)',
 
-  primaryLight: '#10B981',
-  primarySurface: 'rgba(15, 118, 110, 0.12)',
-  tealTint: 'rgba(15, 118, 110, 0.20)',
+  primary: '#10B981',
+  primaryHover: '#34D399',
+  primaryLight: '#34D399',
+  primarySurface: 'rgba(16, 185, 129, 0.14)',
+  tealTint: 'rgba(16, 185, 129, 0.20)',
+
+  // Dark-mode Functional & Nutrition Semantic Palette (matches Web dark globals.css)
+  cyan: '#38BDF8',
+  cyanGlow: 'rgba(56, 189, 248, 0.16)',
+  violet: '#A78BFA',
+  amber: '#FBBF24',
+  amberGlow: 'rgba(251, 191, 36, 0.16)',
+  rose: '#FB7185',
+  roseGlow: 'rgba(251, 113, 133, 0.16)',
+  calories: '#FB923C',
+  protein: '#38BDF8',
+  carbs: '#FBBF24',
+  fat: '#A78BFA',
 
   track: 'rgba(148, 163, 184, 0.16)',
 

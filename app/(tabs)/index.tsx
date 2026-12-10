@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, ScrollView, RefreshControl, Alert } from 'react-native';
+import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -207,19 +208,19 @@ export default function DashboardScreen() {
       label: 'Protein',
       consumed: nutrition?.protein_consumed || 0,
       target: nutrition?.protein_target || 0,
-      color: colors.cyan,
+      color: colors.protein,
     },
     {
       label: 'Carbs',
       consumed: nutrition?.carbs_consumed || 0,
       target: nutrition?.carbs_target || 0,
-      color: colors.amber,
+      color: colors.carbs,
     },
     {
       label: 'Fat',
       consumed: nutrition?.fat_consumed || 0,
       target: nutrition?.fat_target || 0,
-      color: colors.violet,
+      color: colors.fat,
     },
   ];
 
@@ -237,6 +238,16 @@ export default function DashboardScreen() {
   const weeklyTarget = stats?.weekly_workouts_target ?? journey?.weekly_workouts_target ?? 4;
 
   const displayName = user?.first_name || user?.username || 'Athlete';
+  const journeyProgressPct =
+    typeof journey?.program_completion_percent === 'number'
+      ? Math.min(100, Math.max(0, Math.round(journey.program_completion_percent)))
+      : journey?.program_length && journey?.program_day
+      ? Math.min(100, Math.max(0, Math.round((journey.program_day / journey.program_length) * 100)))
+      : undefined;
+  const greetingEyebrowText =
+    journey?.program_day && journey?.program_length
+      ? `${getGreeting()} · Day ${journey.program_day}/${journey.program_length}`
+      : getGreeting();
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -261,9 +272,14 @@ export default function DashboardScreen() {
             accessibilityLabel="Open profile"
             style={styles.headerLeft}
           >
-            <Avatar name={user?.full_name || displayName} imageUrl={user?.avatar_url} size={46} />
+            <Avatar
+              name={user?.full_name || displayName}
+              imageUrl={user?.avatar_url}
+              size={46}
+              progressPct={journeyProgressPct}
+            />
             <View style={styles.headerText}>
-              <Text style={styles.greetingEyebrow}>{getGreeting()}</Text>
+              <Text style={styles.greetingEyebrow}>{greetingEyebrowText}</Text>
               <Text style={styles.greeting} numberOfLines={1}>
                 {displayName}
               </Text>
@@ -287,8 +303,206 @@ export default function DashboardScreen() {
           />
         </Animated.View>
 
+        {/* Spotlight Today's Workout */}
+        <Animated.View entering={enter(1)}>
+          <View style={styles.spotCard}>
+            <Image
+              source={require('../../assets/mobile-card-wave.jpg')}
+              style={styles.spotWaveBg}
+              contentFit="cover"
+            />
+            <View style={styles.spotScrim} />
+            <View style={styles.spotInner}>
+              {isWorkoutDone ? (
+                <>
+                  <View style={styles.spotTopRow}>
+                    <View style={styles.spotBadge}>
+                      <Check size={11} color="#34D399" strokeWidth={3} />
+                      <Text style={styles.spotBadgeText}>Session Completed</Text>
+                    </View>
+                    {todayPrs.length > 0 && (
+                      <View style={styles.spotPrPill}>
+                        <Trophy size={11} color="#FBBF24" />
+                        <Text style={styles.spotPrPillText}>
+                          {todayPrs.length === 1 ? 'New PR!' : `${todayPrs.length} PRs!`}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+
+                  <PressableScale
+                    onPress={() => router.push(completedSessionId ? `/workout/${completedSessionId}` : '/(tabs)/workouts')}
+                    accessibilityLabel="View completed workout details"
+                  >
+                    <Text style={styles.spotTitle} numberOfLines={1}>
+                      {completedSessionTitle || routineName}
+                    </Text>
+                    <Text style={styles.spotSub}>Completed today — session telemetry synced</Text>
+                  </PressableScale>
+
+                  <View style={styles.spotStatsRow}>
+                    <View style={styles.spotStatTile}>
+                      <Dumbbell size={13} color="#34D399" />
+                      <Text style={styles.spotStatVal}>
+                        {completedVolumeKg > 0 ? `${formatNumber(Math.round(completedVolumeKg))} kg` : 'Logged'}
+                      </Text>
+                      <Text style={styles.spotStatLbl}>VOLUME</Text>
+                    </View>
+                    <View style={styles.spotStatTile}>
+                      <Clock size={13} color="#38BDF8" />
+                      <Text style={styles.spotStatVal}>
+                        {completedDurationMin > 0 ? `${completedDurationMin}m` : 'Done'}
+                      </Text>
+                      <Text style={styles.spotStatLbl}>DURATION</Text>
+                    </View>
+                    <View style={styles.spotStatTile}>
+                      <CheckCircle2 size={13} color="#34D399" />
+                      <Text style={styles.spotStatVal}>
+                        {completedExerciseCount > 0 ? completedExerciseCount : 'Done'}
+                      </Text>
+                      <Text style={styles.spotStatLbl}>EXERCISES</Text>
+                    </View>
+                  </View>
+
+                  {todayPrs.length > 0 && (
+                    <View style={styles.spotPrBanner}>
+                      <Trophy size={13} color="#FBBF24" />
+                      <Text style={styles.spotPrBannerText} numberOfLines={1}>
+                        {todayPrs.length === 1
+                          ? `New PR: ${todayPrs[0].exercise} (${todayPrs[0].max_weight_kg} kg)`
+                          : `${todayPrs.length} Personal Records set today!`}
+                      </Text>
+                    </View>
+                  )}
+
+                  <View style={styles.spotActions}>
+                    <Button
+                      title="View session details"
+                      variant="primary"
+                      icon={<ChevronRight size={16} color="#FFFFFF" />}
+                      iconPosition="right"
+                      onPress={() => router.push(completedSessionId ? `/workout/${completedSessionId}` : '/(tabs)/workouts')}
+                    />
+                    <PressableScale
+                      haptic="selection"
+                      onPress={() => router.push('/workout/log')}
+                      style={styles.spotSecondaryBtn}
+                    >
+                      <Plus size={14} color="#CBD5E1" />
+                      <Text style={styles.spotSecondaryText}>Log another workout</Text>
+                    </PressableScale>
+                  </View>
+                </>
+              ) : (
+                <>
+                  <View style={styles.spotTopRow}>
+                    <View style={styles.spotBadge}>
+                      <Text style={styles.spotBadgeText}>
+                        {exerciseCount > 0 ? "● Today's Session" : 'Rest & Recovery'}
+                      </Text>
+                    </View>
+                    {exerciseCount > 0 ? (
+                      <Text style={styles.spotMeta}>{exerciseCount} exercises</Text>
+                    ) : (
+                      <Moon size={16} color="#A78BFA" />
+                    )}
+                  </View>
+
+                  <PressableScale
+                    onPress={() => router.navigate('/(tabs)/workouts')}
+                    accessibilityLabel="View today's workout plan"
+                  >
+                    <Text style={styles.spotTitle} numberOfLines={1}>
+                      {routineName}
+                    </Text>
+                    <Text style={styles.spotSub} numberOfLines={1}>
+                      {exerciseCount > 0
+                        ? `${today?.label || 'Scheduled progression'} · Ready when you are`
+                        : 'Recovery day — prioritize hydration & protein'}
+                    </Text>
+                  </PressableScale>
+
+                  {routineDetails?.exercises && exerciseCount > 0 && (
+                    <View style={styles.spotChipRow}>
+                      {routineDetails.exercises.slice(0, 3).map((ex, idx) => {
+                        const displayName = getRoutineExerciseDisplayName(ex);
+                        const isSwapped = !!ex.swap;
+                        return (
+                          <View key={ex.id || idx} style={styles.spotChip}>
+                            <Text style={styles.spotChipText} numberOfLines={1}>
+                              {displayName}
+                            </Text>
+                            {isSwapped && (
+                              <View style={styles.swappedBadge}>
+                                <Text style={styles.swappedBadgeText}>Swapped</Text>
+                              </View>
+                            )}
+                          </View>
+                        );
+                      })}
+                      {exerciseCount > 3 && (
+                        <View style={[styles.spotChip, styles.spotChipMore]}>
+                          <Text style={styles.spotChipMoreText}>+{exerciseCount - 3} more</Text>
+                        </View>
+                      )}
+                    </View>
+                  )}
+
+                  <View style={styles.spotActions}>
+                    {exerciseCount > 0 ? (
+                      <>
+                        <Button
+                          title="Start Workout"
+                          variant="primary"
+                          icon={<Play size={15} color="#FFFFFF" fill="#FFFFFF" />}
+                          iconPosition="left"
+                          onPress={() =>
+                            router.push({
+                              pathname: '/workout/log',
+                              params: { plan: '1' },
+                            })
+                          }
+                        />
+                        <View style={styles.spotQuickRow}>
+                          <PressableScale
+                            haptic="selection"
+                            onPress={() => router.push('/workout/log')}
+                            style={styles.spotQuickBtn}
+                            accessibilityLabel="Log a different or custom workout"
+                          >
+                            <Plus size={13} color="#34D399" strokeWidth={2.4} />
+                            <Text style={styles.spotQuickBtnText}>Different workout</Text>
+                          </PressableScale>
+                          <PressableScale
+                            haptic="selection"
+                            onPress={() => router.navigate('/(tabs)/workouts')}
+                            style={styles.spotQuickBtn}
+                            accessibilityLabel="View full workout plan"
+                          >
+                            <Text style={styles.spotQuickBtnText}>View in plan</Text>
+                            <ChevronRight size={13} color="#CBD5E1" strokeWidth={2} />
+                          </PressableScale>
+                        </View>
+                      </>
+                    ) : (
+                      <PressableScale
+                        haptic="selection"
+                        onPress={() => router.push('/workout/log')}
+                        style={styles.spotSecondaryBtn}
+                      >
+                        <Plus size={15} color="#34D399" />
+                        <Text style={styles.spotSecondaryText}>Log custom workout</Text>
+                      </PressableScale>
+                    )}
+                  </View>
+                </>
+              )}
+            </View>
+          </View>
+        </Animated.View>
+
         {/* Quick actions */}
-        <Animated.View entering={enter(0)} style={styles.quickRow}>
+        <Animated.View entering={enter(2)} style={styles.quickRow}>
           <QuickAction
             icon={<Plus size={18} color={colors.primaryLight} />}
             label="Log food"
@@ -296,7 +510,7 @@ export default function DashboardScreen() {
           />
           <QuickAction
             icon={<Dumbbell size={18} color={colors.cyan} />}
-            label="Log workout"
+            label="Custom lift"
             onPress={() =>
               router.push({
                 pathname: '/workout/log',
@@ -311,23 +525,29 @@ export default function DashboardScreen() {
           />
           <QuickAction
             icon={<Droplet size={18} color={colors.blue} />}
-            label="Log water"
+            label="+250ml"
             onPress={() => waterMutation.mutate(waterMl + 250)}
           />
         </Animated.View>
 
-        {/* Nutrition hero */}
-        <Animated.View entering={enter(1)}>
+        {/* Fuel & Macros cockpit */}
+        <Animated.View entering={enter(3)}>
           <Card
             elevated
             onPress={() => router.navigate('/(tabs)/nutrition')}
             accessibilityHint="Opens nutrition details"
             style={styles.heroCard}
           >
+            <View style={styles.fuelHeaderRow}>
+              <Text style={styles.fuelTitle}>Fuel &amp; Macros</Text>
+              <Text style={styles.fuelEatenPill}>
+                {formatNumber(calConsumed)} / {formatNumber(calTarget)} kcal
+              </Text>
+            </View>
             <View style={styles.heroRow}>
               <ArcGauge
                 percentage={isBulk && calConsumed >= calTarget ? 100 : Math.min(100, Math.max(0, calPct))}
-                size={132}
+                size={128}
                 strokeWidth={11}
                 arcAngle={220}
                 color={isBulk ? (calConsumed >= calTarget ? colors.success : colors.amber) : isCut && calDiff > 0 ? colors.warning : colors.primaryLight}
@@ -405,222 +625,6 @@ export default function DashboardScreen() {
               <ChevronRight size={16} color={colors.textMuted} />
             </View>
           </Card>
-        </Animated.View>
-
-        {/* Today's workout */}
-        <Animated.View entering={enter(2)}>
-          <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitleInline}>Today&apos;s workout</Text>
-            {isWorkoutDone ? (
-              <View style={styles.completedBadge}>
-                <Check size={11} color={colors.success} strokeWidth={3} />
-                <Text style={styles.completedBadgeText}>Completed</Text>
-              </View>
-            ) : exerciseCount > 0 ? (
-              <Text style={styles.sectionMeta}>{exerciseCount} exercises</Text>
-            ) : null}
-          </View>
-
-          {isWorkoutDone ? (
-            /* COMPLETED WORKOUT CARD */
-            <Card
-              elevated
-              style={styles.todayCard}
-            >
-              <PressableScale
-                onPress={() => router.push(completedSessionId ? `/workout/${completedSessionId}` : '/(tabs)/workouts')}
-                accessibilityLabel="View completed workout details"
-                style={styles.todayRow}
-              >
-                <View style={[styles.workoutIconBox, styles.workoutIconDone]}>
-                  <Check size={24} color={colors.textInverse} strokeWidth={3} />
-                </View>
-                <View style={styles.workoutInfo}>
-                  <Text style={styles.workoutName} numberOfLines={1}>
-                    {completedSessionTitle || routineName}
-                  </Text>
-                  <Text style={styles.workoutDetails}>
-                    Completed today — great work! 🎉
-                  </Text>
-                </View>
-                <View style={styles.chevronCircle}>
-                  <ChevronRight size={18} color={colors.primaryLight} />
-                </View>
-              </PressableScale>
-
-              {/* Stats highlights: Volume, Duration, Exercises */}
-              <View style={styles.completedStatsRow}>
-                <View style={styles.completedStatTile}>
-                  <Dumbbell size={14} color={colors.primaryLight} />
-                  <Text style={styles.completedStatValue}>
-                    {completedVolumeKg > 0 ? `${formatNumber(Math.round(completedVolumeKg))} kg` : 'Logged'}
-                  </Text>
-                  <Text style={styles.completedStatLabel}>Volume</Text>
-                </View>
-
-                <View style={styles.completedStatTile}>
-                  <Clock size={14} color={colors.cyan} />
-                  <Text style={styles.completedStatValue}>
-                    {completedDurationMin > 0 ? `${completedDurationMin} min` : 'Done'}
-                  </Text>
-                  <Text style={styles.completedStatLabel}>Duration</Text>
-                </View>
-
-                <View style={styles.completedStatTile}>
-                  <CheckCircle2 size={14} color={colors.success} />
-                  <Text style={styles.completedStatValue}>
-                    {completedExerciseCount > 0 ? completedExerciseCount : 'Done'}
-                  </Text>
-                  <Text style={styles.completedStatLabel}>Exercises</Text>
-                </View>
-              </View>
-
-              {todayPrs.length > 0 && (
-                <View style={styles.prCelebrationBanner}>
-                  <Trophy size={14} color={colors.amber} />
-                  <Text style={styles.prCelebrationText}>
-                    {todayPrs.length === 1
-                      ? `New PR: ${todayPrs[0].exercise} (${todayPrs[0].max_weight_kg} kg)!`
-                      : `${todayPrs.length} Personal Records broken today! 🔥`}
-                  </Text>
-                </View>
-              )}
-
-              {/* Action buttons */}
-              <View style={styles.todayActionContainer}>
-                <Button
-                  title="View session details"
-                  variant="primary"
-                  icon={<ChevronRight size={16} color="#FFFFFF" />}
-                  iconPosition="right"
-                  onPress={() => router.push(completedSessionId ? `/workout/${completedSessionId}` : '/(tabs)/workouts')}
-                />
-                <Button
-                  title="Log another workout"
-                  variant="secondary"
-                  icon={<Plus size={16} color={colors.textPrimary} />}
-                  iconPosition="left"
-                  onPress={() => router.push('/workout/log')}
-                  style={{ marginTop: spacing.sm }}
-                />
-              </View>
-            </Card>
-          ) : (
-            /* UNCOMPLETED WORKOUT CARD */
-            <Card
-              elevated
-              highlighted={exerciseCount > 0}
-              style={styles.todayCard}
-            >
-              <PressableScale
-                onPress={() => router.navigate('/(tabs)/workouts')}
-                accessibilityLabel="View today's workout plan"
-                style={styles.todayRow}
-              >
-                <View style={styles.workoutIconBox}>
-                  {exerciseCount > 0 ? (
-                    <Dumbbell size={24} color={colors.primaryLight} />
-                  ) : (
-                    <Moon size={24} color={colors.violet} />
-                  )}
-                </View>
-                <View style={styles.workoutInfo}>
-                  <Text style={styles.workoutName} numberOfLines={1}>
-                    {routineName}
-                  </Text>
-                  <Text style={styles.workoutDetails}>
-                    {exerciseCount > 0
-                      ? `${exerciseCount} exercises · ${today?.label || 'Scheduled'}`
-                      : 'Rest day — recover well'}
-                  </Text>
-                </View>
-                <View style={styles.chevronCircle}>
-                  <ChevronRight size={18} color={colors.primaryLight} />
-                </View>
-              </PressableScale>
-
-              {routineDetails?.exercises && exerciseCount > 0 && (
-                <View style={styles.chipRow}>
-                  {routineDetails.exercises.slice(0, 3).map((ex, idx) => {
-                    const displayName = getRoutineExerciseDisplayName(ex);
-                    const isSwapped = !!ex.swap;
-                    return (
-                      <View
-                        key={ex.id || idx}
-                        style={styles.exerciseChip}
-                      >
-                        <Text
-                          style={styles.exerciseChipText}
-                          numberOfLines={1}
-                        >
-                          {displayName}
-                        </Text>
-                        {isSwapped && (
-                          <View style={styles.swappedBadge}>
-                            <Text style={styles.swappedBadgeText}>Swapped</Text>
-                          </View>
-                        )}
-                      </View>
-                    );
-                  })}
-                  {exerciseCount > 3 && (
-                    <View style={[styles.exerciseChip, styles.exerciseChipMore]}>
-                      <Text style={styles.exerciseChipMoreText}>+{exerciseCount - 3}</Text>
-                    </View>
-                  )}
-                </View>
-              )}
-
-              {/* Action Buttons: Clear option to log */}
-              <View style={styles.todayActionContainer}>
-                {exerciseCount > 0 ? (
-                  <>
-                    <Button
-                      title="Start workout"
-                      variant="primary"
-                      icon={<Play size={15} color="#FFFFFF" fill="#FFFFFF" />}
-                      iconPosition="left"
-                      onPress={() =>
-                        router.push({
-                          pathname: '/workout/log',
-                          params: { plan: '1' },
-                        })
-                      }
-                    />
-                    <View style={styles.todaySecondaryActionsRow}>
-                      <PressableScale
-                        haptic="selection"
-                        onPress={() => router.push('/workout/log')}
-                        style={styles.todayQuickBtn}
-                        accessibilityLabel="Log a different or custom workout"
-                      >
-                        <Plus size={14} color={colors.primaryLight} strokeWidth={2.4} />
-                        <Text style={styles.todayQuickBtnText}>Different workout</Text>
-                      </PressableScale>
-
-                      <PressableScale
-                        haptic="selection"
-                        onPress={() => router.navigate('/(tabs)/workouts')}
-                        style={styles.todayQuickBtn}
-                        accessibilityLabel="View full workout plan"
-                      >
-                        <ChevronRight size={14} color={colors.textSecondary} strokeWidth={2} />
-                        <Text style={styles.todayQuickBtnText}>View in plan</Text>
-                      </PressableScale>
-                    </View>
-                  </>
-                ) : (
-                  <Button
-                    title="Log custom workout"
-                    variant="secondary"
-                    icon={<Plus size={16} color={colors.textPrimary} />}
-                    iconPosition="left"
-                    onPress={() => router.push('/workout/log')}
-                  />
-                )}
-              </View>
-            </Card>
-          )}
         </Animated.View>
 
         {/* Water + steps */}
@@ -930,6 +934,222 @@ const useStyles = makeStyles(({ colors }) => ({
   heroCard: {
     padding: spacing.lg,
     marginBottom: spacing.md,
+  },
+  fuelHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.sm,
+  },
+  fuelTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: colors.textPrimary,
+    letterSpacing: -0.2,
+  },
+  fuelEatenPill: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primaryLight,
+    fontVariant: ['tabular-nums'],
+  },
+  spotCard: {
+    position: 'relative',
+    borderRadius: 22,
+    overflow: 'hidden',
+    backgroundColor: '#0F172A',
+    borderWidth: 1,
+    borderColor: 'rgba(52, 211, 153, 0.32)',
+    marginBottom: spacing.md,
+    shadowColor: '#0F766E',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.2,
+    shadowRadius: 20,
+    elevation: 5,
+  },
+  spotWaveBg: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    opacity: 0.72,
+  },
+  spotScrim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(11, 17, 32, 0.36)',
+  },
+  spotInner: {
+    padding: spacing.lg,
+  },
+  spotTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  spotBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(16, 185, 129, 0.18)',
+    borderWidth: 1,
+    borderColor: 'rgba(52, 211, 153, 0.35)',
+    borderRadius: radius.full,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  spotBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    color: '#34D399',
+  },
+  spotMeta: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#94A3B8',
+  },
+  spotTitle: {
+    fontSize: 21,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    letterSpacing: -0.4,
+  },
+  spotSub: {
+    fontSize: 12.5,
+    color: '#CBD5E1',
+    marginTop: 3,
+  },
+  spotChipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: spacing.md,
+  },
+  spotChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.09)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    borderRadius: 9,
+    paddingVertical: 5,
+    paddingHorizontal: 9,
+    maxWidth: '65%',
+  },
+  spotChipText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: '#E2E8F0',
+  },
+  spotChipMore: {
+    backgroundColor: 'rgba(16, 185, 129, 0.14)',
+    borderColor: 'rgba(52, 211, 153, 0.3)',
+  },
+  spotChipMoreText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#34D399',
+  },
+  spotActions: {
+    marginTop: spacing.md,
+    gap: spacing.sm,
+  },
+  spotQuickRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  spotQuickBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 9,
+    borderRadius: radius.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  spotQuickBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#CBD5E1',
+  },
+  spotSecondaryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: radius.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  spotSecondaryText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#E2E8F0',
+  },
+  spotStatsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: spacing.md,
+  },
+  spotStatTile: {
+    flex: 1,
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderRadius: radius.md,
+    paddingVertical: 9,
+    paddingHorizontal: 4,
+  },
+  spotStatVal: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    marginTop: 4,
+    fontVariant: ['tabular-nums'],
+  },
+  spotStatLbl: {
+    fontSize: 9.5,
+    fontWeight: '700',
+    color: '#94A3B8',
+    marginTop: 2,
+    letterSpacing: 0.4,
+  },
+  spotPrPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(251, 191, 36, 0.16)',
+    borderRadius: radius.full,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+  },
+  spotPrPillText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#FBBF24',
+  },
+  spotPrBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(251, 191, 36, 0.14)',
+    borderRadius: radius.md,
+    paddingVertical: 7,
+    paddingHorizontal: 10,
+    marginTop: spacing.sm,
+  },
+  spotPrBannerText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#FBBF24',
+    flex: 1,
   },
   heroRow: {
     flexDirection: 'row',

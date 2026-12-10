@@ -4,8 +4,7 @@ import { LayoutDashboard, Dumbbell, Utensils, TrendingUp, User, Plus } from 'luc
 import { useAuth } from '../../src/providers/auth';
 import { TabBar } from '../../src/components/navigation/TabBar';
 import { useTheme } from '../../src/theme';
-import { getFlag } from '../../src/lib/secureStore';
-import { needsOnboarding, onboardingSkipKey } from '../../src/lib/onboarding';
+import { shouldRedirectToOnboarding } from '../../src/lib/authNav';
 
 export default function TabLayout() {
   const { colors } = useTheme();
@@ -20,11 +19,13 @@ export default function TabLayout() {
   }, [isLoading, isAuthenticated, router]);
 
   // First run: ask for measurements and goals until they're filled in (or the user skips).
+  // This is a deep-link safety net (e.g. a notification linking straight into a tab) —
+  // app/index.tsx is the primary place this decision is made on normal app launch.
   useEffect(() => {
-    if (!user || promptedFor.current === user.id || !needsOnboarding(user.profile)) return;
+    if (!user || promptedFor.current === user.id) return;
     promptedFor.current = user.id;
-    getFlag(onboardingSkipKey(user.id)).then((skipped) => {
-      if (!skipped) router.push('/onboarding');
+    shouldRedirectToOnboarding(user).then((shouldRedirect) => {
+      if (shouldRedirect) router.push('/onboarding');
     });
   }, [user, router]);
 

@@ -51,6 +51,7 @@ export const useStyles = makeStyles(({ colors }) => ({
     fontWeight: '900',
     color: colors.textPrimary,
     letterSpacing: -0.5,
+    fontVariant: ['tabular-nums'],
   },
   tiersRow: {
     flexDirection: 'row',

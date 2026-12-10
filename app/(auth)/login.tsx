@@ -36,8 +36,7 @@ import { extractErrorMessage } from '../../src/api/client';
 import { Button, Input, Card } from '../../src/components/ui';
 import { radius, spacing, makeStyles, useTheme } from '../../src/theme';
 import { haptics } from '../../src/lib/haptics';
-import { getFlag } from '../../src/lib/secureStore';
-import { needsOnboarding, onboardingSkipKey } from '../../src/lib/onboarding';
+import { resolvePostAuthDestination } from '../../src/lib/authNav';
 
 const loginSchema = z.object({
   email: z
@@ -93,12 +92,7 @@ export default function LoginScreen() {
     try {
       const loggedUser = await login(data.email, data.password);
       haptics.success();
-      const skipped = await getFlag(onboardingSkipKey(loggedUser.id));
-      if (!skipped && needsOnboarding(loggedUser.profile)) {
-        router.replace('/onboarding');
-      } else {
-        router.replace('/(tabs)');
-      }
+      router.replace(await resolvePostAuthDestination(loggedUser));
     } catch (err: any) {
       const msg = extractErrorMessage(err) || 'Invalid email or password.';
       setServerError(msg);

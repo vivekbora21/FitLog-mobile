@@ -6,6 +6,7 @@ import {
   RefreshControl,
   Alert,
   TextInput,
+  ImageBackground,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -719,6 +720,10 @@ function WeightSection({
   const [showAllHistory, setShowAllHistory] = useState(false);
   const [timeframe, setTimeframe] = useState<TimeframeScope>('ALL');
   const [displayMode, setDisplayMode] = useState<LineChartMode>('both');
+  const [cardFocus, setCardFocus] = useState<'ALL' | 'TRENDS' | 'LOG'>('ALL');
+  const [goalCollapsed, setGoalCollapsed] = useState(false);
+  const [trendChartCollapsed, setTrendChartCollapsed] = useState(false);
+  const [weeklyChartCollapsed, setWeeklyChartCollapsed] = useState(false);
   const visibleWeights = showAllHistory
     ? recentWeights
     : recentWeights.slice(0, HISTORY_PAGE_SIZE);
@@ -835,31 +840,111 @@ function WeightSection({
     );
   }
 
+  const showTrendsCards = cardFocus === 'ALL' || cardFocus === 'TRENDS';
+  const showLogCards = cardFocus === 'ALL' || cardFocus === 'LOG';
+
   return (
     <View style={styles.sectionWrap}>
-      {/* Current weight gets the strongest visual emphasis; everything else is secondary */}
-      <Animated.View entering={enter(0)} style={styles.heroStatCard}>
-        <View style={styles.heroStatHeader}>
-          <Text style={styles.heroStatLabel}>Current Weight</Text>
-          {recentWeights[0]?.date && (
-            <Text style={styles.heroStatCaption} numberOfLines={1}>
-              as of {formatDayLabel(recentWeights[0].date)}
-            </Text>
-          )}
-        </View>
-        <Text style={styles.heroStatValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-          {currentWeight != null ? currentWeight : '--'}
-          <Text style={styles.heroStatUnit}> kg</Text>
-        </Text>
+      {/* Obsidian-Emerald Weight Command Card */}
+      <Animated.View entering={enter(0)}>
+        <ImageBackground
+          source={require('../../assets/mobile-card-wave.jpg')}
+          style={styles.heroBanner}
+          imageStyle={styles.heroBgImage}
+          resizeMode="cover"
+        >
+          <View style={styles.heroScrim} />
+          <View style={styles.heroInner}>
+            <View style={styles.heroTopBadges}>
+              <View style={styles.heroBadgePill}>
+                <Scale size={12} color="#6EE7B7" strokeWidth={2.3} />
+                <Text style={styles.heroBadgePillText}>WEIGHT TRAJECTORY</Text>
+              </View>
+              {goalProgress && targetWeight != null ? (
+                <View style={styles.heroGoalChip}>
+                  <Text style={styles.heroGoalChipText}>
+                    {goalProgress.pct}% to {targetWeight} kg
+                  </Text>
+                </View>
+              ) : recentWeights[0]?.date ? (
+                <Text style={styles.heroStatCaption} numberOfLines={1}>
+                  as of {formatDayLabel(recentWeights[0].date)}
+                </Text>
+              ) : null}
+            </View>
+
+            <View style={styles.heroMainRow}>
+              <View>
+                <Text style={styles.heroStatLabel}>Current Scale Weight</Text>
+                <Text style={styles.heroStatValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+                  {currentWeight != null ? currentWeight : '--'}
+                  <Text style={styles.heroStatUnit}> kg</Text>
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.heroQuickStatsRow}>
+              <View style={styles.heroQuickStatTile}>
+                <Text style={styles.heroQuickStatLabel}>7d Trend</Text>
+                <Text style={styles.heroQuickStatVal} numberOfLines={1}>
+                  {latestTrendWeight != null ? `${latestTrendWeight} kg` : '--'}
+                </Text>
+              </View>
+              <View style={styles.heroQuickStatTile}>
+                <Text style={styles.heroQuickStatLabel}>Weekly Pace</Text>
+                <Text style={styles.heroQuickStatVal} numberOfLines={1}>
+                  {weeklyRate != null ? `${weeklyRate > 0 ? '+' : ''}${weeklyRate} kg/wk` : 'Baseline'}
+                </Text>
+              </View>
+              <View style={styles.heroQuickStatTile}>
+                <Text style={styles.heroQuickStatLabel}>{targetWeight != null ? 'Target' : 'Starting'}</Text>
+                <Text style={styles.heroQuickStatVal} numberOfLines={1}>
+                  {targetWeight != null
+                    ? `${targetWeight} kg`
+                    : startWeight != null
+                    ? `${startWeight} kg`
+                    : '--'}
+                </Text>
+              </View>
+            </View>
+          </View>
+        </ImageBackground>
       </Animated.View>
 
+      {/* Card Management Filter Bar */}
+      <View style={styles.cardManagerBar}>
+        {(
+          [
+            { key: 'ALL', label: 'All Cards' },
+            { key: 'TRENDS', label: 'Trends Only' },
+            { key: 'LOG', label: 'Logbook' },
+          ] as const
+        ).map((item) => {
+          const active = cardFocus === item.key;
+          return (
+            <PressableScale
+              key={item.key}
+              haptic="selection"
+              onPress={() => setCardFocus(item.key)}
+              style={[styles.cardFocusPill, active && styles.cardFocusPillActive]}
+              accessibilityLabel={`Show ${item.label}`}
+            >
+              <Text style={[styles.cardFocusText, active && styles.cardFocusTextActive]}>
+                {item.label}
+              </Text>
+            </PressableScale>
+          );
+        })}
+      </View>
+
+      {showTrendsCards && (
       <View style={styles.kpiRow}>
-        <View style={styles.kpiCard}>
+        <View style={[styles.kpiCard, styles.kpiCardCyan]}>
           <Text style={styles.kpiLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
             7d Trend
           </Text>
           <Text
-            style={[styles.kpiValue, { color: colors.primaryLight }]}
+            style={[styles.kpiValue, { color: colors.cyan }]}
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.75}
@@ -884,7 +969,16 @@ function WeightSection({
           </Text>
         </View>
 
-        <View style={styles.kpiCard}>
+        <View
+          style={[
+            styles.kpiCard,
+            weightDelta != null && weightDelta !== 0
+              ? isGood(weightDelta)
+                ? styles.kpiCardEmerald
+                : styles.kpiCardAmber
+              : null,
+          ]}
+        >
           <Text style={styles.kpiLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
             Net Change
           </Text>
@@ -920,7 +1014,7 @@ function WeightSection({
         </View>
 
         {targetWeight != null ? (
-          <View style={styles.kpiCard}>
+          <View style={[styles.kpiCard, styles.kpiCardEmerald]}>
             <Text style={styles.kpiLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
               Target
             </Text>
@@ -928,7 +1022,7 @@ function WeightSection({
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.75}
-              style={[styles.kpiValue, styles.textTarget]}
+              style={[styles.kpiValue, { color: colors.primaryLight }]}
             >
               {targetWeight}
               <Text style={styles.kpiUnit}> kg</Text>
@@ -950,27 +1044,47 @@ function WeightSection({
           </PressableScale>
         )}
       </View>
+      )}
 
-      {goalProgress && targetWeight != null && (
+      {showTrendsCards && goalProgress && targetWeight != null && (
         <Animated.View entering={enter(1)}>
           <Card style={styles.goalCard}>
             <View style={styles.goalHeader}>
               <Text style={styles.goalTitle}>Goal Progress</Text>
-              <Text style={styles.goalPct}>{goalProgress.pct}%</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={styles.goalPct}>{goalProgress.pct}%</Text>
+                <PressableScale
+                  haptic="selection"
+                  onPress={() => setGoalCollapsed((v) => !v)}
+                  style={styles.collapseBtn}
+                  accessibilityLabel={goalCollapsed ? 'Expand goal progress card' : 'Collapse goal progress card'}
+                >
+                  {goalCollapsed ? (
+                    <ChevronDown size={15} color={colors.textSecondary} />
+                  ) : (
+                    <ChevronUp size={15} color={colors.textSecondary} />
+                  )}
+                </PressableScale>
+              </View>
             </View>
-            <ProgressBar percentage={goalProgress.pct} color={colors.primaryLight} height={10} />
-            <View style={styles.goalFooter}>
-              <Text style={styles.goalMeta}>Start {startWeight} kg</Text>
-              <Text style={styles.goalMetaStrong}>
-                {goalProgress.remaining === 0 ? 'Goal reached' : `${goalProgress.remaining} kg to go`}
-              </Text>
-              <Text style={styles.goalMeta}>Target {targetWeight} kg</Text>
-            </View>
+            {!goalCollapsed && (
+              <>
+                <ProgressBar percentage={goalProgress.pct} color={colors.primaryLight} height={10} />
+                <View style={styles.goalFooter}>
+                  <Text style={styles.goalMeta}>Start {startWeight} kg</Text>
+                  <Text style={styles.goalMetaStrong}>
+                    {goalProgress.remaining === 0 ? 'Goal reached' : `${goalProgress.remaining} kg to go`}
+                  </Text>
+                  <Text style={styles.goalMeta}>Target {targetWeight} kg</Text>
+                </View>
+              </>
+            )}
           </Card>
         </Animated.View>
       )}
 
       {/* Trajectory Chart Card */}
+      {showTrendsCards && (
       <Animated.View entering={enter(1)}>
         <Card elevated style={styles.chartCard}>
           <View style={styles.cardHeader}>
@@ -978,14 +1092,30 @@ function WeightSection({
               <Text style={styles.cardEyebrow}>Trend Trajectory</Text>
               <Text style={styles.cardTitle}>Weight Over Time</Text>
             </View>
-            <Badge
-              label={`${chronologicalWeights.length} weigh-in${
-                chronologicalWeights.length === 1 ? '' : 's'
-              }`}
-              tone="cyan"
-            />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Badge
+                label={`${chronologicalWeights.length} weigh-in${
+                  chronologicalWeights.length === 1 ? '' : 's'
+                }`}
+                tone="cyan"
+              />
+              <PressableScale
+                haptic="selection"
+                onPress={() => setTrendChartCollapsed((v) => !v)}
+                style={styles.collapseBtn}
+                accessibilityLabel={trendChartCollapsed ? 'Expand trend chart' : 'Collapse trend chart'}
+              >
+                {trendChartCollapsed ? (
+                  <ChevronDown size={15} color={colors.textSecondary} />
+                ) : (
+                  <ChevronUp size={15} color={colors.textSecondary} />
+                )}
+              </PressableScale>
+            </View>
           </View>
 
+          {!trendChartCollapsed && (
+          <>
           <View style={styles.periodFilterWrap}>
             <PeriodFilter
               options={WEIGHT_PERIOD_OPTIONS}
@@ -1078,10 +1208,13 @@ function WeightSection({
             }}
             accessibilityLabel="Weight trend chart"
           />
+          </>
+          )}
         </Card>
       </Animated.View>
+      )}
 
-      {weeklyBars.length >= 2 && weeklyStats && (
+      {showTrendsCards && weeklyBars.length >= 2 && weeklyStats && (
         <Animated.View entering={enter(2)}>
           <Card elevated style={styles.chartCard}>
             <View style={styles.cardHeader}>
@@ -1089,9 +1222,25 @@ function WeightSection({
                 <Text style={styles.cardEyebrow}>Week over Week</Text>
                 <Text style={styles.cardTitle}>Weekly Change</Text>
               </View>
-              <Badge label={`${weeklyBars.length} weeks`} tone="slate" />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Badge label={`${weeklyBars.length} weeks`} tone="slate" />
+                <PressableScale
+                  haptic="selection"
+                  onPress={() => setWeeklyChartCollapsed((v) => !v)}
+                  style={styles.collapseBtn}
+                  accessibilityLabel={weeklyChartCollapsed ? 'Expand weekly change chart' : 'Collapse weekly change chart'}
+                >
+                  {weeklyChartCollapsed ? (
+                    <ChevronDown size={15} color={colors.textSecondary} />
+                  ) : (
+                    <ChevronUp size={15} color={colors.textSecondary} />
+                  )}
+                </PressableScale>
+              </View>
             </View>
 
+            {!weeklyChartCollapsed && (
+            <>
             <View style={styles.statStrip}>
               <View style={styles.statStripItem}>
                 <Text style={styles.statStripLabel}>Avg / week</Text>
@@ -1141,6 +1290,8 @@ function WeightSection({
                 <Text style={styles.legendText}>{lossIsGood ? 'Up' : 'Down'}</Text>
               </View>
             </View>
+            </>
+            )}
           </Card>
         </Animated.View>
       )}
@@ -1188,6 +1339,7 @@ function WeightSection({
       )}
 
       {/* Weigh-in History List */}
+      {showLogCards && (
       <Animated.View entering={enter(2)} style={styles.historyWrap}>
         <View style={styles.sectionHeaderRow}>
           <Text style={styles.sectionTitle}>Weigh-in History</Text>
@@ -1304,6 +1456,7 @@ function WeightSection({
           </PressableScale>
         )}
       </Animated.View>
+      )}
     </View>
   );
 }
@@ -1375,6 +1528,7 @@ function PrsSection({
   const { colors } = useTheme();
   const styles = useStyles();
   const [showAllPrs, setShowAllPrs] = useState(false);
+  const [prCardFocus, setPrCardFocus] = useState<'ALL' | 'CHARTS' | 'RECORDS'>('ALL');
   const visiblePrs = showAllPrs ? prs : prs.slice(0, HISTORY_PAGE_SIZE);
 
   const topLiftsChartData: HBarDatum[] = useMemo(
@@ -1457,10 +1611,39 @@ function PrsSection({
     }));
   }, [allSessions, volumePeriod]);
 
+  const showPrCharts = prCardFocus === 'ALL' || prCardFocus === 'CHARTS';
+  const showPrRecords = prCardFocus === 'ALL' || prCardFocus === 'RECORDS';
+
   return (
     <View style={styles.sectionWrap}>
+      {/* PR Card Management Bar */}
+      <View style={styles.cardManagerBar}>
+        {(
+          [
+            { key: 'ALL', label: 'All Cards' },
+            { key: 'CHARTS', label: 'Analytics' },
+            { key: 'RECORDS', label: `PR List (${prs.length})` },
+          ] as const
+        ).map((item) => {
+          const active = prCardFocus === item.key;
+          return (
+            <PressableScale
+              key={item.key}
+              haptic="selection"
+              onPress={() => setPrCardFocus(item.key)}
+              style={[styles.cardFocusPill, active && styles.cardFocusPillActive]}
+              accessibilityLabel={`Show ${item.label}`}
+            >
+              <Text style={[styles.cardFocusText, active && styles.cardFocusTextActive]}>
+                {item.label}
+              </Text>
+            </PressableScale>
+          );
+        })}
+      </View>
+
       {/* Strength Progression Chart */}
-      {exerciseOptions.length > 0 && (
+      {showPrCharts && exerciseOptions.length > 0 && (
         <Animated.View entering={enter(0)}>
           <Card elevated style={styles.chartCard}>
             <View style={styles.cardHeader}>
@@ -1497,7 +1680,7 @@ function PrsSection({
       )}
 
       {/* Training Volume Chart */}
-      {volumeChartData.length > 0 && (
+      {showPrCharts && volumeChartData.length > 0 && (
         <Animated.View entering={enter(1)}>
           <Card elevated style={styles.chartCard}>
             <View style={styles.cardHeader}>
@@ -1534,7 +1717,7 @@ function PrsSection({
       )}
 
       {/* Top Lifts Chart */}
-      {prs.length > 0 && (
+      {showPrCharts && prs.length > 0 && (
         <Animated.View entering={enter(0)}>
           <Card elevated style={styles.chartCard}>
             <View style={styles.cardHeader}>
@@ -1555,7 +1738,7 @@ function PrsSection({
         </Animated.View>
       )}
 
-      {muscleChartData.length > 1 && (
+      {showPrCharts && muscleChartData.length > 1 && (
         <Animated.View entering={enter(1)}>
           <Card elevated style={styles.chartCard}>
             <View style={styles.cardHeader}>
@@ -1720,6 +1903,7 @@ function PrsSection({
       )}
 
       {/* PR Cards Grid/List */}
+      {showPrRecords && (
       <Animated.View entering={enter(1)}>
         <View style={styles.sectionHeaderRow}>
           <Text style={styles.sectionTitle}>
@@ -1840,6 +2024,7 @@ function PrsSection({
           </PressableScale>
         )}
       </Animated.View>
+      )}
     </View>
   );
 }
@@ -1921,6 +2106,7 @@ function MeasurementsSection({
   const { colors } = useTheme();
   const styles = useStyles();
   const [showAllLogs, setShowAllLogs] = useState(false);
+  const [mCardFocus, setMCardFocus] = useState<'ALL' | 'CHARTS' | 'LOGS'>('ALL');
   const visibleMeasurements = showAllLogs
     ? measurements
     : measurements.slice(0, HISTORY_PAGE_SIZE);
@@ -1983,9 +2169,38 @@ function MeasurementsSection({
     [scopedMeasurements, siteConfig]
   );
 
+  const showMeasureCharts = mCardFocus === 'ALL' || mCardFocus === 'CHARTS';
+  const showMeasureLogs = mCardFocus === 'ALL' || mCardFocus === 'LOGS';
+
   return (
     <View style={styles.sectionWrap}>
-      {changeChartData.length > 0 && (
+      {/* Measurements Card Management Bar */}
+      <View style={styles.cardManagerBar}>
+        {(
+          [
+            { key: 'ALL', label: 'All Cards' },
+            { key: 'CHARTS', label: 'Charts' },
+            { key: 'LOGS', label: `Logbook (${measurements.length})` },
+          ] as const
+        ).map((item) => {
+          const active = mCardFocus === item.key;
+          return (
+            <PressableScale
+              key={item.key}
+              haptic="selection"
+              onPress={() => setMCardFocus(item.key)}
+              style={[styles.cardFocusPill, active && styles.cardFocusPillActive]}
+              accessibilityLabel={`Show ${item.label}`}
+            >
+              <Text style={[styles.cardFocusText, active && styles.cardFocusTextActive]}>
+                {item.label}
+              </Text>
+            </PressableScale>
+          );
+        })}
+      </View>
+
+      {showMeasureCharts && changeChartData.length > 0 && (
         <Animated.View entering={enter(0)}>
           <Card elevated style={styles.chartCard}>
             <View style={styles.cardHeader}>
@@ -2020,6 +2235,7 @@ function MeasurementsSection({
       )}
 
       {/* Trend Chart */}
+      {showMeasureCharts && (
       <Animated.View entering={enter(1)}>
         <Card elevated style={styles.chartCard}>
           <View style={styles.cardHeader}>
@@ -2065,6 +2281,7 @@ function MeasurementsSection({
           />
         </Card>
       </Animated.View>
+      )}
 
       {/* Collapsible Measurement Logger */}
       {isLogging && (
@@ -2147,6 +2364,7 @@ function MeasurementsSection({
       )}
 
       {/* Measurement Logs List */}
+      {showMeasureLogs && (
       <Animated.View entering={enter(2)} style={styles.historyWrap}>
         <View style={styles.sectionHeaderRow}>
           <Text style={styles.sectionTitle}>Measurement Logbook</Text>
@@ -2272,6 +2490,7 @@ function MeasurementsSection({
           </PressableScale>
         )}
       </Animated.View>
+      )}
     </View>
   );
 }

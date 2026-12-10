@@ -94,7 +94,10 @@ export default function EditProfileScreen() {
       haptics.success();
       await Promise.all([
         invalidateTrackingData(queryClient),
-        queryClient.invalidateQueries({ queryKey: ['weights'] }),
+        // Weight/height/activity level feed the server's BMR/TDEE-based
+        // recommendation — without this, Nutrition Targets can keep showing
+        // a recommendation computed from the stale pre-edit body stats.
+        queryClient.invalidateQueries({ queryKey: ['recommendedTargets'] }),
       ]);
       router.back();
     },

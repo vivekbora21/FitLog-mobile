@@ -1,7 +1,8 @@
 import React from 'react';
-import { View, Text } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
-import { makeStyles } from '../../theme';
+import Svg, { Circle } from 'react-native-svg';
+import { makeStyles, useTheme } from '../../theme';
 import { getInitials } from '../../lib/format';
 
 interface AvatarProps {
@@ -9,20 +10,51 @@ interface AvatarProps {
   imageUrl?: string | null;
   size?: number;
   ring?: boolean;
+  progressPct?: number;
 }
 
-export function Avatar({ name, imageUrl, size = 44, ring = false }: AvatarProps) {
+export function Avatar({ name, imageUrl, size = 44, ring = false, progressPct }: AvatarProps) {
+  const { colors } = useTheme();
   const styles = useStyles();
-  const inner = ring ? size - 6 : size;
+  const hasHalo = typeof progressPct === 'number';
+  const inner = hasHalo || ring ? size - 6 : size;
+  const radius = (size - 3) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const clampedPct = hasHalo ? Math.min(100, Math.max(0, progressPct!)) : 0;
+  const strokeDashoffset = circumference * (1 - clampedPct / 100);
 
   return (
     <View
       style={[
         styles.outer,
         { width: size, height: size, borderRadius: size / 2 },
-        ring && styles.ring,
+        ring && !hasHalo && styles.ring,
       ]}
     >
+      {hasHalo && (
+        <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+          <Circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            stroke={colors.borderSubtle}
+            strokeWidth={2.5}
+            fill="none"
+          />
+          <Circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            stroke={colors.primaryLight}
+            strokeWidth={2.5}
+            fill="none"
+            strokeLinecap="round"
+            strokeDasharray={`${circumference} ${circumference}`}
+            strokeDashoffset={strokeDashoffset}
+            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          />
+        </Svg>
+      )}
       {imageUrl ? (
         <Image
           source={{ uri: imageUrl }}

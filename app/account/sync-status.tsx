@@ -6,6 +6,7 @@ import { Badge, Button, Card, PressableScale, SheetScreen } from '../../src/comp
 import { makeStyles, radius, spacing, useTheme } from '../../src/theme';
 import {
   getQueueSnapshot,
+  isStuckSyncing,
   processQueue,
   removeOperation,
   retryOperation,
@@ -41,8 +42,12 @@ export default function SyncStatusScreen() {
     }, [refresh])
   );
 
-  const failed = items.filter((i) => i.status === 'failed');
-  const pending = items.filter((i) => i.status !== 'failed');
+  // A 'syncing' item stuck well past when an in-flight request should've resolved
+  // (app killed mid-request, or the rare logout race offlineQueue.ts guards against)
+  // gets the same Retry/Discard actions as a genuinely failed one, instead of showing
+  // "Syncing…" forever with no way to recover it.
+  const failed = items.filter((i) => i.status === 'failed' || isStuckSyncing(i));
+  const pending = items.filter((i) => i.status !== 'failed' && !isStuckSyncing(i));
 
   const confirmDiscard = (item: QueuedOperation) => {
     Alert.alert(
@@ -85,7 +90,15 @@ export default function SyncStatusScreen() {
                     {item.label}
                   </Text>
                 </View>
-                {item.lastError && <Text style={styles.errorText}>{item.lastError}</Text>}
+                {item.lastError ? (
+                  <Text style={styles.errorText}>{item.lastError}</Text>
+                ) : (
+                  isStuckSyncing(item) && (
+                    <Text style={styles.errorText}>
+                      This is taking longer than expected. Retry it or discard it.
+                    </Text>
+                  )
+                )}
                 <View style={styles.itemActions}>
                   <PressableScale
                     style={styles.actionBtn}

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, View, Text, ScrollView, RefreshControl } from 'react-native';
+import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -26,6 +27,7 @@ import { api, extractErrorMessage, type ProgramDay } from '../src/api/client';
 import { ExercisePicker } from '../src/features/workout/ExercisePicker';
 import { EditDayModal, type EditableExercise } from '../src/features/workout/EditDayModal';
 import {
+  ArcGauge,
   Badge,
   Button,
   Card,
@@ -418,65 +420,83 @@ export default function PlanScreen() {
           />
         ) : (
           <>
-            {/* Overview Card */}
+            {/* Obsidian Program Command Hero */}
             <Animated.View entering={enter(0)}>
-              <Text style={styles.eyebrow}>
-                {(program.mode_label || 'Workout plan') + ` · ${duration} days`}
-              </Text>
-              <Text style={styles.title}>{program.name}</Text>
+              <View style={styles.spotHero}>
+                <Image
+                  source={require('../assets/mobile-card-wave.jpg')}
+                  style={styles.heroWaveBg}
+                  contentFit="cover"
+                />
+                <View style={styles.heroScrim} />
+                <View style={styles.heroInner}>
+                  <View style={styles.heroTopRow}>
+                    <View style={styles.heroTitleCol}>
+                      <View style={styles.heroPillBadge}>
+                        <Text style={styles.heroPillText}>
+                          {(program.mode_label || 'Workout plan') + ` · ${duration} days`}
+                        </Text>
+                      </View>
+                      <Text style={styles.heroTitle} numberOfLines={2}>
+                        {program.name}
+                      </Text>
+                      {program.start_weight_kg && program.target_weight_kg ? (
+                        <Text style={styles.heroGoalText}>
+                          Weight goal: {program.start_weight_kg} → {program.target_weight_kg} kg
+                        </Text>
+                      ) : null}
+                    </View>
 
-              <Card elevated style={styles.overviewCard}>
-                <View style={styles.overviewRow}>
-                  <Text style={styles.overviewStrong}>Day {displayDay} of {duration}</Text>
-                  <Text style={styles.overviewMuted}>
-                    {currentDayDate ? `${currentDayDate.formattedShort} · ` : ''}
-                    {completedWorkouts} completed
-                  </Text>
-                </View>
+                    <ArcGauge
+                      percentage={Math.min(100, Math.max(0, completionPercent))}
+                      size={78}
+                      strokeWidth={7}
+                      arcAngle={260}
+                      color="#34D399"
+                      gradientTo="#38BDF8"
+                      trackColor="rgba(255,255,255,0.14)"
+                    >
+                      <View style={styles.heroRingCenter}>
+                        <Text style={styles.heroRingPct}>{Math.round(completionPercent)}%</Text>
+                        <Text style={styles.heroRingLbl}>DONE</Text>
+                      </View>
+                    </ArcGauge>
+                  </View>
 
-                <ProgressBar percentage={completionPercent} height={8} />
+                  <View style={styles.heroMetricsRow}>
+                    <View style={styles.heroMetricBox}>
+                      <Text style={styles.heroMetricVal}>Day {displayDay}/{duration}</Text>
+                      <Text style={styles.heroMetricLbl}>PROGRESS</Text>
+                    </View>
+                    <View style={styles.heroMetricBox}>
+                      <Text style={[styles.heroMetricVal, { color: '#34D399' }]}>{completedWorkouts}</Text>
+                      <Text style={styles.heroMetricLbl}>COMPLETED</Text>
+                    </View>
+                    <View style={styles.heroMetricBox}>
+                      <Text style={[styles.heroMetricVal, { color: '#38BDF8' }]}>{remaining}d</Text>
+                      <Text style={styles.heroMetricLbl}>REMAINING</Text>
+                    </View>
+                  </View>
 
-                <View style={styles.progressMeta}>
-                  <View>
-                    <Text style={styles.progressMetaLabel}>Journey progress</Text>
-                    <Text style={styles.progressMetaValue}>{Math.round(completionPercent)}%</Text>
+                  <View style={styles.heroFooterRow}>
+                    <Text style={styles.heroFooterText}>
+                      Start {program.start_date} · Ends {planState?.effective_end_date || program.effective_end_date || '—'}
+                    </Text>
+                    <Text style={styles.heroFooterText}>
+                      {planState?.missed_workout_count ?? 0} missed
+                    </Text>
                   </View>
-                  <View style={styles.progressMetaCenter}>
-                    <Text style={styles.progressMetaLabel}>Completed</Text>
-                    <Text style={styles.progressMetaValue}>{completedWorkouts} workouts</Text>
-                  </View>
-                  <View style={styles.progressMetaRight}>
-                    <Text style={styles.progressMetaLabel}>Remaining</Text>
-                    <Text style={styles.progressMetaValue}>{remaining} days</Text>
-                  </View>
-                </View>
 
-                <View style={styles.metaRow}>
-                  <View style={styles.metaItem}>
-                    <CalendarDays size={14} color={colors.textMuted} />
-                    <Text style={styles.metaText}>Started {program.start_date}</Text>
-                  </View>
-                  {program.start_weight_kg && program.target_weight_kg ? (
-                    <View style={styles.metaItem}>
-                      <Flag size={14} color={colors.textMuted} />
-                      <Text style={styles.metaText}>
-                        {program.start_weight_kg} → {program.target_weight_kg} kg
+                  {planState?.near_completion ? (
+                    <View style={styles.heroAlertPill}>
+                      <Flag size={12} color="#FBBF24" />
+                      <Text style={styles.heroAlertText}>
+                        3 days left — finish your scheduled workouts.
                       </Text>
                     </View>
                   ) : null}
                 </View>
-                <View style={styles.planStateRow}>
-                  <Text style={styles.metaText}>
-                    Ends {planState?.effective_end_date || program.effective_end_date || '—'}
-                  </Text>
-                  <Text style={styles.metaText}>
-                    {planState?.missed_workout_count ?? 0} missed
-                  </Text>
-                </View>
-                {planState?.near_completion ? (
-                  <Text style={styles.nearCompletionText}>3 days left — finish your scheduled workouts.</Text>
-                ) : null}
-              </Card>
+              </View>
             </Animated.View>
 
             {/* Rest days editor: changes which upcoming weekdays are training vs.
@@ -484,7 +504,7 @@ export default function PlanScreen() {
             <Animated.View entering={enter(1)}>
               <Card elevated style={styles.overviewCard}>
                 <View style={styles.overviewRow}>
-                  <Text style={styles.overviewStrong}>Rest days</Text>
+                  <Text style={styles.overviewStrong}>Weekly Split &amp; Rest Days</Text>
                   {!editingWeekdays ? (
                     <PressableScale
                       haptic="selection"
@@ -499,11 +519,28 @@ export default function PlanScreen() {
                 </View>
 
                 {!editingWeekdays ? (
-                  <Text style={styles.overviewMuted}>
-                    {program.weekdays && program.weekdays.length
-                      ? `Training ${program.weekdays.length} day${program.weekdays.length === 1 ? '' : 's'}/week · rest on ${WEEKDAY_OPTIONS.filter((w) => !program.weekdays!.includes(w.value)).map((w) => w.label).join(', ') || 'none'}`
-                      : 'No upcoming training days scheduled.'}
-                  </Text>
+                  <View style={styles.splitPreviewWrap}>
+                    <View style={styles.splitPillsRow}>
+                      {WEEKDAY_OPTIONS.map((w) => {
+                        const isTrain = Boolean(program.weekdays?.includes(w.value));
+                        return (
+                          <View
+                            key={w.value}
+                            style={[styles.splitDayPill, isTrain && styles.splitDayPillActive]}
+                          >
+                            <Text style={[styles.splitDayTxt, isTrain && styles.splitDayTxtActive]}>
+                              {w.label}
+                            </Text>
+                          </View>
+                        );
+                      })}
+                    </View>
+                    <Text style={styles.overviewMuted}>
+                      {program.weekdays && program.weekdays.length
+                        ? `Training ${program.weekdays.length} day${program.weekdays.length === 1 ? '' : 's'}/week · rest on ${WEEKDAY_OPTIONS.filter((w) => !program.weekdays!.includes(w.value)).map((w) => w.label).join(', ') || 'none'}`
+                        : 'No upcoming training days scheduled.'}
+                    </Text>
+                  </View>
                 ) : (
                   <>
                     <Text style={styles.overviewMuted}>Pick your training days — everything else becomes rest.</Text>
@@ -750,8 +787,41 @@ export default function PlanScreen() {
             </Animated.View>
             )}
 
-            {/* Selected Day Details Card */}
+            {/* Program Day Navigator Bar + Selected Day Card */}
             <Animated.View entering={enter(2)}>
+              <View style={styles.dayStepperBar}>
+                <PressableScale
+                  haptic="selection"
+                  disabled={shownDay <= 1}
+                  onPress={() => selectDay(shownDay - 1)}
+                  style={[styles.stepperArrowBtn, shownDay <= 1 && { opacity: 0.4 }]}
+                  accessibilityLabel="Previous program day"
+                >
+                  <ChevronLeft size={16} color={colors.textPrimary} />
+                </PressableScale>
+
+                <PressableScale
+                  haptic="selection"
+                  onPress={() => selectDay(currentDay)}
+                  style={styles.stepperCenterPill}
+                >
+                  <Text style={styles.stepperCenterText}>
+                    Day {shownDay} of {duration}
+                    {shownDay !== currentDay ? ` · Jump to Today (D${currentDay})` : ' · Active'}
+                  </Text>
+                </PressableScale>
+
+                <PressableScale
+                  haptic="selection"
+                  disabled={shownDay >= duration}
+                  onPress={() => selectDay(shownDay + 1)}
+                  style={[styles.stepperArrowBtn, shownDay >= duration && { opacity: 0.4 }]}
+                  accessibilityLabel="Next program day"
+                >
+                  <ChevronRight size={16} color={colors.textPrimary} />
+                </PressableScale>
+              </View>
+
               <Card elevated highlighted={shownDay === currentDay} style={styles.dayCard}>
                 {isMissedOrSkipped ? (
                   /* Missed / Skipped Day feature — matches Home Page calendar card */
@@ -1507,6 +1577,206 @@ const useStyles = makeStyles(({ colors }) => ({
     color: colors.textPrimary,
     letterSpacing: -0.5,
     marginTop: 2,
+  },
+  spotHero: {
+    position: 'relative',
+    borderRadius: 22,
+    overflow: 'hidden',
+    backgroundColor: '#0F172A',
+    borderWidth: 1,
+    borderColor: 'rgba(52, 211, 153, 0.3)',
+    shadowColor: '#0F766E',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.2,
+    shadowRadius: 20,
+    elevation: 5,
+  },
+  heroWaveBg: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    opacity: 0.68,
+  },
+  heroScrim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(11, 17, 32, 0.4)',
+  },
+  heroInner: {
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
+  heroTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  heroTitleCol: {
+    flex: 1,
+    gap: 5,
+  },
+  heroPillBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(16, 185, 129, 0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(52, 211, 153, 0.35)',
+    borderRadius: radius.full,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  heroPillText: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    color: '#34D399',
+  },
+  heroTitle: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    letterSpacing: -0.4,
+  },
+  heroGoalText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#CBD5E1',
+  },
+  heroRingCenter: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroRingPct: {
+    fontSize: 17,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    fontVariant: ['tabular-nums'],
+  },
+  heroRingLbl: {
+    fontSize: 8.5,
+    fontWeight: '800',
+    color: '#94A3B8',
+    letterSpacing: 0.6,
+  },
+  heroMetricsRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  heroMetricBox: {
+    flex: 1,
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderRadius: radius.md,
+    paddingVertical: 9,
+    paddingHorizontal: 4,
+  },
+  heroMetricVal: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    fontVariant: ['tabular-nums'],
+  },
+  heroMetricLbl: {
+    fontSize: 9,
+    fontWeight: '700',
+    color: '#94A3B8',
+    marginTop: 2,
+    letterSpacing: 0.4,
+  },
+  heroFooterRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingTop: spacing.xs,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  heroFooterText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: '#94A3B8',
+  },
+  heroAlertPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(251, 191, 36, 0.14)',
+    borderRadius: radius.md,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+  },
+  heroAlertText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#FBBF24',
+  },
+  splitPreviewWrap: {
+    gap: spacing.sm,
+  },
+  splitPillsRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  splitDayPill: {
+    flex: 1,
+    paddingVertical: 7,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+  },
+  splitDayPillActive: {
+    backgroundColor: colors.primarySurface,
+    borderColor: colors.primaryLight,
+  },
+  splitDayTxt: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.textMuted,
+  },
+  splitDayTxtActive: {
+    color: colors.primaryLight,
+    fontWeight: '800',
+  },
+  dayStepperBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: spacing.lg,
+    marginBottom: -spacing.sm,
+  },
+  stepperArrowBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepperCenterPill: {
+    flex: 1,
+    height: 38,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+  },
+  stepperCenterText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
   },
   overviewCard: {
     marginTop: spacing.md,

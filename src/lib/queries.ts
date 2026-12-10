@@ -13,6 +13,8 @@ export function invalidateTrackingData(queryClient: QueryClient) {
       'workoutSession',
       'todaysWorkout',
       'workoutPlan',
+      'workoutDay',
+      'weights',
       'recentFoods',
       'personalRecords',
       'recentExercises',
@@ -31,7 +33,6 @@ export async function invalidateWorkoutData(queryClient: QueryClient, dateKey?: 
     queryClient.invalidateQueries({ queryKey: ['workoutDay'] }),
     queryClient.invalidateQueries({ queryKey: ['workoutSessions'] }),
     queryClient.invalidateQueries({ queryKey: ['dashboardStats'] }),
-    queryClient.invalidateQueries({ queryKey: ['calendarDayStatus'] }),
   ]);
   if (dateKey) {
     await Promise.all([

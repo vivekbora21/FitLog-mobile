@@ -323,11 +323,11 @@ export function NutritionProgressSection({
         </Card>
 
         <Card style={styles.metricCard}>
-          <Dumbbell size={14} color={colors.cyan} />
+          <Dumbbell size={14} color={colors.protein} />
           <Text style={styles.metricLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
             Protein
           </Text>
-          <Text style={[styles.metricValue, { color: colors.cyan }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+          <Text style={[styles.metricValue, { color: colors.protein }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
             {currentWeek?.avg_protein ? Math.round(currentWeek.avg_protein) : '--'}
             <Text style={styles.metricUnit}> g</Text>
           </Text>
@@ -343,7 +343,7 @@ export function NutritionProgressSection({
                     ? colors.textMuted
                     : currentWeek.avg_protein >= targetProtein
                     ? colors.success
-                    : colors.cyan,
+                    : colors.protein,
                 },
               ]}
             />
@@ -515,19 +515,19 @@ export function NutritionProgressSection({
           <View style={styles.macroSplitContainer}>
             <Text style={styles.macroSplitTitle}>Current Caloric Distribution</Text>
             <View style={styles.macroSplitBar}>
-              <View style={[styles.macroSplitSeg, { flex: currentRatio.proteinPct, backgroundColor: colors.cyan }]} />
-              <View style={[styles.macroSplitSeg, { flex: currentRatio.carbsPct, backgroundColor: colors.amber }]} />
-              <View style={[styles.macroSplitSeg, { flex: currentRatio.fatPct, backgroundColor: colors.violet }]} />
+              <View style={[styles.macroSplitSeg, { flex: currentRatio.proteinPct, backgroundColor: colors.protein }]} />
+              <View style={[styles.macroSplitSeg, { flex: currentRatio.carbsPct, backgroundColor: colors.carbs }]} />
+              <View style={[styles.macroSplitSeg, { flex: currentRatio.fatPct, backgroundColor: colors.fat }]} />
             </View>
             <View style={styles.macroSplitLegend}>
               <Text style={styles.macroSplitText}>
-                <Text style={{ color: colors.cyan, fontWeight: '800' }}>● </Text>Protein {currentRatio.proteinPct}%
+                <Text style={{ color: colors.protein, fontWeight: '800' }}>● </Text>Protein {currentRatio.proteinPct}%
               </Text>
               <Text style={styles.macroSplitText}>
-                <Text style={{ color: colors.amber, fontWeight: '800' }}>● </Text>Carbs {currentRatio.carbsPct}%
+                <Text style={{ color: colors.carbs, fontWeight: '800' }}>● </Text>Carbs {currentRatio.carbsPct}%
               </Text>
               <Text style={styles.macroSplitText}>
-                <Text style={{ color: colors.violet, fontWeight: '800' }}>● </Text>Fat {currentRatio.fatPct}%
+                <Text style={{ color: colors.fat, fontWeight: '800' }}>● </Text>Fat {currentRatio.fatPct}%
               </Text>
             </View>
           </View>

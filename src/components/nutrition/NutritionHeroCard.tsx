@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, ViewStyle } from 'react-native';
-import { Card, Badge, ArcGauge } from '../ui';
+import { Image } from 'expo-image';
+import { Badge, ArcGauge } from '../ui';
 import { radius, spacing, makeStyles, useTheme } from '../../theme';
 
 export interface NutritionHeroStatItem {
@@ -120,151 +121,188 @@ export function NutritionHeroCard({
   const statusColors = getToneColors(statusBadgeTone);
 
   return (
-    <Card elevated style={[styles.card, style]}>
-      {/* 1. Optional Header */}
-      {(headerTitle || headerBadgeLabel) && (
-        <View style={styles.header}>
-          <View style={styles.headerLeft}>
-            {headerIcon && <View style={styles.headerIconCircle}>{headerIcon}</View>}
-            <View style={styles.headerTextWrap}>
-              {headerTitle && <Text style={styles.headerTitle}>{headerTitle}</Text>}
-              {headerSubtitle && <Text style={styles.headerSubtitle}>{headerSubtitle}</Text>}
+    <View style={[styles.card, style]}>
+      <Image
+        source={require('../../../assets/mobile-card-wave.jpg')}
+        style={styles.heroWaveBg}
+        contentFit="cover"
+      />
+      <View style={styles.heroScrim} />
+      <View style={styles.cardInner}>
+        {/* 1. Optional Header */}
+        {(headerTitle || headerBadgeLabel) && (
+          <View style={styles.header}>
+            <View style={styles.headerLeft}>
+              {headerIcon && <View style={styles.headerIconCircle}>{headerIcon}</View>}
+              <View style={styles.headerTextWrap}>
+                {headerTitle && <Text style={styles.headerTitle}>{headerTitle}</Text>}
+                {headerSubtitle && <Text style={styles.headerSubtitle}>{headerSubtitle}</Text>}
+              </View>
             </View>
+            {headerBadgeLabel && (
+              <Badge label={headerBadgeLabel} tone={headerBadgeTone} />
+            )}
           </View>
-          {headerBadgeLabel && (
-            <Badge label={headerBadgeLabel} tone={headerBadgeTone} />
-          )}
-        </View>
-      )}
+        )}
 
-      {/* 2. Main Arc Gauge Section */}
-      <View style={styles.gaugeContainer}>
-        <ArcGauge
-          percentage={percentage}
-          size={gaugeSize}
-          strokeWidth={13}
-          arcAngle={220}
-          color={gaugeColor}
-          gradientTo={gaugeGradient}
-          delay={150}
-        >
-          <View style={styles.gaugeCenter}>
-            {centerIcon && <View style={styles.centerIconPill}>{centerIcon}</View>}
-            <Text
-              style={[
-                styles.primaryValue,
-                primaryValueColor ? { color: primaryValueColor } : null,
-              ]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            >
-              {primaryValue}
-            </Text>
-            <Text style={styles.primaryLabel}>{primaryLabel}</Text>
-
-            {statusBadgeText ? (
-              <View
+        {/* 2. Main Arc Gauge Section */}
+        <View style={styles.gaugeContainer}>
+          <ArcGauge
+            percentage={percentage}
+            size={gaugeSize}
+            strokeWidth={13}
+            arcAngle={220}
+            color={gaugeColor}
+            gradientTo={gaugeGradient}
+            trackColor="rgba(255, 255, 255, 0.14)"
+            delay={150}
+          >
+            <View style={styles.gaugeCenter}>
+              {centerIcon && <View style={styles.centerIconPill}>{centerIcon}</View>}
+              <Text
                 style={[
-                  styles.statusPill,
-                  {
-                    backgroundColor: statusColors.bg,
-                    borderColor: statusColors.border,
-                  },
+                  styles.primaryValue,
+                  primaryValueColor ? { color: primaryValueColor } : null,
                 ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
               >
-                <Text style={[styles.statusPillText, { color: statusColors.text }]} numberOfLines={1}>
-                  {statusBadgeText}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-        </ArcGauge>
-      </View>
+                {primaryValue}
+              </Text>
+              <Text style={styles.primaryLabel}>{primaryLabel}</Text>
 
-      {/* 3. Three Elevated Stat Cards */}
-      <View style={styles.statsRow}>
-        {stats.map((stat, idx) => {
-          const badgeColors = stat.badgeTone ? getToneColors(stat.badgeTone) : null;
-          return (
-            <View
-              key={idx}
-              style={[
-                styles.statCard,
-                stat.highlight && {
-                  borderColor: stat.accentColor ? `${stat.accentColor}50` : colors.borderGlow,
-                  backgroundColor: stat.accentColor ? `${stat.accentColor}0D` : colors.primarySurface,
-                },
-              ]}
-            >
-              <View style={styles.statCardHeader}>
-                {stat.icon && (
-                  <View
-                    style={[
-                      styles.statIconBadge,
-                      {
-                        backgroundColor: stat.accentColor
-                          ? `${stat.accentColor}18`
-                          : `${colors.primaryLight}18`,
-                      },
-                    ]}
-                  >
-                    {stat.icon}
-                  </View>
-                )}
-                <Text style={styles.statCardLabel} numberOfLines={1}>
-                  {stat.label}
-                </Text>
-              </View>
-
-              <View style={styles.statCardValueWrap}>
-                <Text
-                  style={[
-                    styles.statCardValue,
-                    stat.accentColor ? { color: stat.accentColor } : null,
-                  ]}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                >
-                  {stat.value}
-                </Text>
-                {stat.unit && <Text style={styles.statCardUnit}>{stat.unit}</Text>}
-              </View>
-
-              {stat.badgeText && badgeColors && (
+              {statusBadgeText ? (
                 <View
                   style={[
-                    styles.statPillTag,
+                    styles.statusPill,
                     {
-                      backgroundColor: badgeColors.bg,
-                      borderColor: badgeColors.border,
+                      backgroundColor: statusColors.bg,
+                      borderColor: statusColors.border,
                     },
                   ]}
                 >
-                  <Text
-                    style={[styles.statPillTagText, { color: badgeColors.text }]}
-                    numberOfLines={1}
-                  >
-                    {stat.badgeText}
+                  <Text style={[styles.statusPillText, { color: statusColors.text }]} numberOfLines={1}>
+                    {statusBadgeText}
                   </Text>
                 </View>
-              )}
+              ) : null}
             </View>
-          );
-        })}
-      </View>
+          </ArcGauge>
+        </View>
 
-      {/* 4. Optional Extra Content (Budget bar, copilot insight, etc.) */}
-      {children}
-    </Card>
+        {/* 3. Three Elevated Stat Cards */}
+        <View style={styles.statsRow}>
+          {stats.map((stat, idx) => {
+            const badgeColors = stat.badgeTone ? getToneColors(stat.badgeTone) : null;
+            return (
+              <View
+                key={idx}
+                style={[
+                  styles.statCard,
+                  stat.highlight && {
+                    borderColor: stat.accentColor ? `${stat.accentColor}55` : 'rgba(52, 211, 153, 0.4)',
+                    backgroundColor: stat.accentColor ? `${stat.accentColor}16` : 'rgba(16, 185, 129, 0.14)',
+                  },
+                ]}
+              >
+                <View style={styles.statCardHeader}>
+                  {stat.icon && (
+                    <View
+                      style={[
+                        styles.statIconBadge,
+                        {
+                          backgroundColor: stat.accentColor
+                            ? `${stat.accentColor}22`
+                            : 'rgba(16, 185, 129, 0.18)',
+                        },
+                      ]}
+                    >
+                      {stat.icon}
+                    </View>
+                  )}
+                  <Text style={styles.statCardLabel} numberOfLines={1}>
+                    {stat.label}
+                  </Text>
+                </View>
+
+                <View style={styles.statCardValueWrap}>
+                  <Text
+                    style={[
+                      styles.statCardValue,
+                      stat.accentColor ? { color: stat.accentColor } : null,
+                    ]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  >
+                    {stat.value}
+                  </Text>
+                  {stat.unit && <Text style={styles.statCardUnit}>{stat.unit}</Text>}
+                </View>
+
+                {stat.badgeText && badgeColors && (
+                  <View
+                    style={[
+                      styles.statPillTag,
+                      {
+                        backgroundColor: badgeColors.bg,
+                        borderColor: badgeColors.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[styles.statPillTagText, { color: badgeColors.text }]}
+                      numberOfLines={1}
+                    >
+                      {stat.badgeText}
+                    </Text>
+                  </View>
+                )}
+              </View>
+            );
+          })}
+        </View>
+
+        {/* 4. Optional Extra Content */}
+        {children}
+      </View>
+    </View>
   );
 }
 
-const useStyles = makeStyles(({ colors, shadows }) => ({
+const useStyles = makeStyles(() => ({
   card: {
+    position: 'relative',
+    borderRadius: 22,
+    overflow: 'hidden',
+    backgroundColor: '#0F172A',
+    borderWidth: 1,
+    borderColor: 'rgba(52, 211, 153, 0.3)',
+    marginBottom: spacing.md,
+    shadowColor: '#0F766E',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.2,
+    shadowRadius: 20,
+    elevation: 5,
+  },
+  heroWaveBg: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    opacity: 0.65,
+  },
+  heroScrim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(11, 17, 32, 0.42)',
+  },
+  cardInner: {
     paddingVertical: spacing.lg,
     paddingHorizontal: spacing.lg,
-    borderRadius: radius.xl,
-    marginBottom: spacing.md,
   },
   header: {
     flexDirection: 'row',
@@ -293,12 +331,12 @@ const useStyles = makeStyles(({ colors, shadows }) => ({
   headerTitle: {
     fontSize: 15,
     fontWeight: '800',
-    color: colors.textPrimary,
+    color: '#FFFFFF',
   },
   headerSubtitle: {
     fontSize: 11,
     fontWeight: '600',
-    color: colors.textMuted,
+    color: '#94A3B8',
     marginTop: 1,
   },
   gaugeContainer: {
@@ -322,15 +360,16 @@ const useStyles = makeStyles(({ colors, shadows }) => ({
   primaryValue: {
     fontSize: 36,
     fontWeight: '900',
-    color: colors.textPrimary,
+    color: '#FFFFFF',
     lineHeight: 42,
     letterSpacing: -0.5,
     textAlign: 'center',
+    fontVariant: ['tabular-nums'],
   },
   primaryLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: colors.textMuted,
+    color: '#CBD5E1',
     textTransform: 'uppercase',
     letterSpacing: 0.8,
     marginTop: 1,
@@ -358,16 +397,14 @@ const useStyles = makeStyles(({ colors, shadows }) => ({
     marginTop: spacing.lg,
     paddingTop: spacing.md,
     borderTopWidth: 1,
-    borderTopColor: colors.borderSubtle,
+    borderTopColor: 'rgba(255, 255, 255, 0.1)',
   },
   statCard: {
     flex: 1,
-    backgroundColor: colors.surfaceElevated,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderRadius: radius.md,
     borderWidth: 1,
-    // Secondary stats stay borderless by default so only the highlighted one pops —
-    // the gauge above remains the clear primary read.
-    borderColor: 'transparent',
+    borderColor: 'rgba(255, 255, 255, 0.08)',
     paddingVertical: spacing.sm + 2,
     paddingHorizontal: spacing.xs + 2,
     alignItems: 'center',
@@ -389,7 +426,7 @@ const useStyles = makeStyles(({ colors, shadows }) => ({
   statCardLabel: {
     fontSize: 10,
     fontWeight: '700',
-    color: colors.textMuted,
+    color: '#94A3B8',
     textTransform: 'uppercase',
     letterSpacing: 0.4,
   },
@@ -401,12 +438,13 @@ const useStyles = makeStyles(({ colors, shadows }) => ({
   statCardValue: {
     fontSize: 16,
     fontWeight: '800',
-    color: colors.textPrimary,
+    color: '#FFFFFF',
+    fontVariant: ['tabular-nums'],
   },
   statCardUnit: {
     fontSize: 10,
     fontWeight: '600',
-    color: colors.textMuted,
+    color: '#94A3B8',
   },
   statPillTag: {
     marginTop: 4,

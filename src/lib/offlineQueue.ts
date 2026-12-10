@@ -84,8 +84,8 @@ function createId(): string {
   return `q${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function loadQueue(): QueuedOperation[] {
-  const raw = kv.get(queueKey());
+function loadQueue(key: string = queueKey()): QueuedOperation[] {
+  const raw = kv.get(key);
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw);
@@ -95,8 +95,8 @@ function loadQueue(): QueuedOperation[] {
   }
 }
 
-function persistQueue(items: QueuedOperation[]): void {
-  kv.set(queueKey(), JSON.stringify(items));
+function persistQueue(items: QueuedOperation[], key: string = queueKey()): void {
+  kv.set(key, JSON.stringify(items));
 }
 
 /** Current queue snapshot, oldest first — for a "sync status" / recovery UI. */
@@ -110,6 +110,19 @@ export function getPendingCount(): number {
 
 export function getFailedCount(): number {
   return loadQueue().filter((i) => i.status === 'failed').length;
+}
+
+// A 'syncing' item should resolve almost immediately — it just means a request is
+// currently in flight. If it's been sitting in that state longer than this, the app
+// was most likely killed (or hit the logout race this module guards against above)
+// mid-request, and auto-retry will never pick it back up because processQueue() only
+// skips 'failed' items, not 'syncing' ones. Treat it as stuck so the recovery UI can
+// offer the same Retry/Discard actions it gives a genuinely failed item, instead of
+// showing "Syncing…" forever with no way out.
+const STUCK_SYNCING_THRESHOLD_MS = 2 * 60_000; // 2 minutes
+
+export function isStuckSyncing(op: QueuedOperation): boolean {
+  return op.status === 'syncing' && Date.now() - op.updatedAt > STUCK_SYNCING_THRESHOLD_MS;
 }
 
 /**
@@ -143,16 +156,16 @@ export function enqueueOperation(
   return op;
 }
 
-function updateOperation(id: string, patch: Partial<QueuedOperation>): void {
-  const items = loadQueue();
+function updateOperation(id: string, patch: Partial<QueuedOperation>, key: string = queueKey()): void {
+  const items = loadQueue(key);
   const idx = items.findIndex((i) => i.id === id);
   if (idx === -1) return;
   items[idx] = { ...items[idx], ...patch, updatedAt: Date.now() };
-  persistQueue(items);
+  persistQueue(items, key);
 }
 
-export function removeOperation(id: string): void {
-  persistQueue(loadQueue().filter((i) => i.id !== id));
+export function removeOperation(id: string, key: string = queueKey()): void {
+  persistQueue(loadQueue(key).filter((i) => i.id !== id), key);
 }
 
 /** Resets a 'failed' item back to pending so the next processQueue() pass retries it —
@@ -214,22 +227,31 @@ export async function processQueue(): Promise<void> {
   if (processing || authPaused) return;
   if (!onlineManager.isOnline()) return;
   processing = true;
+  // Capture the active user's queue key once for this whole pass, rather than calling
+  // queueKey() fresh before each read/update/remove below. If logout() flips the
+  // module-level currentUserId mid-flight (e.g. while an item's submitOperation() is
+  // still awaiting), every call for this pass still targets the user's queue that was
+  // active when the pass started — closing a race where a just-synced item's removal
+  // would otherwise land in the new (post-logout) queue key, leaving it stuck at
+  // 'syncing' forever in the original user's persisted queue and re-submitted the next
+  // time they log back in.
+  const key = queueKey();
   try {
-    const items = getQueueSnapshot();
+    const items = loadQueue(key).sort((a, b) => a.createdAt - b.createdAt);
     for (const op of items) {
       if (op.status === 'failed') continue; // needs explicit user retry, not auto-retried
       if (op.nextAttemptAt > Date.now()) continue; // backoff window not elapsed yet
-      updateOperation(op.id, { status: 'syncing' });
+      updateOperation(op.id, { status: 'syncing' }, key);
       try {
         await submitOperation(op);
-        removeOperation(op.id);
+        removeOperation(op.id, key);
         onOperationSynced?.();
       } catch (err) {
         if (isAuthError(err)) {
           // Session is actually invalid (not just offline) — further attempts would
           // just 401 again. Pause until the next successful login resumes us.
           authPaused = true;
-          updateOperation(op.id, { status: 'pending', lastError: 'Signed out — will retry after you sign back in.' });
+          updateOperation(op.id, { status: 'pending', lastError: 'Signed out — will retry after you sign back in.' }, key);
           break;
         }
         const attempts = op.attempts + 1;
@@ -240,7 +262,7 @@ export async function processQueue(): Promise<void> {
             attempts,
             lastError: message,
             nextAttemptAt: Date.now() + backoffDelay(attempts),
-          });
+          }, key);
           // Connectivity is almost certainly down for every other queued item too, and
           // order matters for same-type operations — stop this pass rather than racing
           // ahead with later writes while an earlier one is stuck.
@@ -249,7 +271,7 @@ export async function processQueue(): Promise<void> {
         // Either a permanent (validation) failure, or a transient one that exhausted
         // its retry budget — stop auto-retrying, but don't block the rest of the queue;
         // this item needs a person to look at it (see getFailedCount/getQueueSnapshot).
-        updateOperation(op.id, { status: 'failed', attempts, lastError: message });
+        updateOperation(op.id, { status: 'failed', attempts, lastError: message }, key);
       }
     }
   } finally {

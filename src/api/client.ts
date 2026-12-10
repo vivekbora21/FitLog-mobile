@@ -213,6 +213,20 @@ class ApiClient {
       headers['Authorization'] = `Bearer ${token}`;
     }
 
+    // The backend's TimezoneMiddleware resolves every "today"/calendar
+    // boundary from this header (falling back to the stored profile
+    // timezone, which nothing currently writes) — without it, streaks and
+    // daily nutrition/workout totals compute against server UTC for any
+    // user outside that zone.
+    if (!headers['X-Timezone']) {
+      try {
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if (tz) headers['X-Timezone'] = tz;
+      } catch {
+        // Intl unavailable — middleware falls back to stored profile timezone.
+      }
+    }
+
     // Set a strict 10-second timeout so requests never load indefinitely
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 10000);
@@ -263,7 +277,22 @@ class ApiClient {
                 ...headers,
                 Authorization: `Bearer ${newToken}`,
               };
-              const retryRes = await fetch(url, { ...options, headers: retryHeaders });
+              // Same strict timeout as the main request path (above) — without it, a
+              // hung retry-after-refresh would wait indefinitely instead of surfacing
+              // the standard timeout error.
+              const retryController = new AbortController();
+              const retryTimeoutId = setTimeout(() => retryController.abort(), 10000);
+              let retryRes: Response;
+              try {
+                retryRes = await fetch(url, { ...options, headers: retryHeaders, signal: retryController.signal });
+              } catch (networkError: any) {
+                if (networkError.name === 'AbortError') {
+                  return reject(new ApiError(TIMEOUT_MESSAGE, 408, networkError));
+                }
+                return reject(new ApiError(OFFLINE_MESSAGE, 0, {}));
+              } finally {
+                clearTimeout(retryTimeoutId);
+              }
               if (!retryRes.ok) {
                 const errData = await retryRes.json().catch(() => ({}));
                 return reject(new ApiError(`API Error: ${retryRes.status}`, retryRes.status, errData));

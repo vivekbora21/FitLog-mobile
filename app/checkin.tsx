@@ -211,10 +211,7 @@ function CheckInForm({
     },
     onSuccess: async ({ weightQueued }) => {
       haptics.success();
-      await Promise.all([
-        invalidateTrackingData(queryClient),
-        queryClient.invalidateQueries({ queryKey: ['weights'] }),
-      ]);
+      await invalidateTrackingData(queryClient);
       if (weightQueued) {
         toast({ message: "Saved on this device — your weigh-in will sync once you're back online." });
       }

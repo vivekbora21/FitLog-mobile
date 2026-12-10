@@ -354,10 +354,10 @@ export default function NutritionScreen() {
       sublabel: isCut ? 'Shield (2.1g/kg)' : isBulk ? 'Growth (1.8g/kg)' : undefined,
       consumed: day?.total_protein || 0,
       target: targets?.protein_g || 160,
-      color: colors.cyan,
+      color: colors.protein,
     },
-    { label: 'Carbs', consumed: day?.total_carbs || 0, target: targets?.carbs_g || 240, color: colors.amber },
-    { label: 'Fat', consumed: day?.total_fat || 0, target: targets?.fat_g || 65, color: colors.violet },
+    { label: 'Carbs', consumed: day?.total_carbs || 0, target: targets?.carbs_g || 240, color: colors.carbs },
+    { label: 'Fat', consumed: day?.total_fat || 0, target: targets?.fat_g || 65, color: colors.fat },
   ];
 
   const waterMl = day?.water_consumed_ml || 0;
@@ -589,7 +589,7 @@ export default function NutritionScreen() {
             return (
               <View
                 key={m.label}
-                style={styles.macroTile}
+                style={[styles.macroTile, { borderColor: `${m.color}40` }]}
                 accessible
                 accessibilityLabel={`${m.label}: ${formatNumber(m.consumed)} of ${formatNumber(m.target)} grams`}
               >
@@ -600,11 +600,11 @@ export default function NutritionScreen() {
                   color={m.color}
                   delay={350 + i * 100}
                 >
-                  <Text style={styles.macroPct}>{pct}%</Text>
+                  <Text style={[styles.macroPct, { color: m.color }]}>{pct}%</Text>
                 </ProgressRing>
                 <Text style={styles.macroLabel}>{m.label}</Text>
                 {m.sublabel ? (
-                  <Text style={styles.macroSublabel}>{m.sublabel}</Text>
+                  <Text style={[styles.macroSublabel, { color: m.color }]}>{m.sublabel}</Text>
                 ) : null}
                 <Text style={styles.macroValue}>
                   {formatNumber(m.consumed)}
@@ -982,9 +982,9 @@ function MealRow({
               {meal.name}
             </Text>
             <View style={styles.macroChips}>
-              <MacroChip letter="P" value={meal.protein_g} color={colors.cyan} />
-              <MacroChip letter="C" value={meal.carbs_g} color={colors.amber} />
-              <MacroChip letter="F" value={meal.fat_g} color={colors.violet} />
+              <MacroChip letter="P" value={meal.protein_g} color={colors.protein} />
+              <MacroChip letter="C" value={meal.carbs_g} color={colors.carbs} />
+              <MacroChip letter="F" value={meal.fat_g} color={colors.fat} />
               {meal.servings ? (
                 <Text style={styles.servingsTag}>
                   {meal.servings} {meal.servings === 1 ? 'serving' : 'servings'}
@@ -1197,7 +1197,7 @@ function NutritionHistoryCard({
                   isProteinMet && styles.historyMacroPillSuccess,
                 ]}
               >
-                <View style={[styles.historyMacroDot, { backgroundColor: isProteinMet ? colors.success : colors.cyan }]} />
+                <View style={[styles.historyMacroDot, { backgroundColor: isProteinMet ? colors.success : colors.protein }]} />
                 <Text style={styles.historyMacroText}>
                   P: {Math.round(item.total_protein)}
                   <Text style={styles.historyMacroTargetText}>/{Math.round(targetProtein)}g</Text>
@@ -1209,14 +1209,14 @@ function NutritionHistoryCard({
                 )}
               </View>
               <View style={styles.historyMacroPill}>
-                <View style={[styles.historyMacroDot, { backgroundColor: colors.amber }]} />
+                <View style={[styles.historyMacroDot, { backgroundColor: colors.carbs }]} />
                 <Text style={styles.historyMacroText}>
                   C: {Math.round(item.total_carbs)}
                   <Text style={styles.historyMacroTargetText}>/{Math.round(targetCarbs)}g</Text>
                 </Text>
               </View>
               <View style={styles.historyMacroPill}>
-                <View style={[styles.historyMacroDot, { backgroundColor: colors.violet }]} />
+                <View style={[styles.historyMacroDot, { backgroundColor: colors.fat }]} />
                 <Text style={styles.historyMacroText}>
                   F: {Math.round(item.total_fat)}
                   <Text style={styles.historyMacroTargetText}>/{Math.round(targetFat)}g</Text>
@@ -1489,6 +1489,7 @@ const useStyles = makeStyles(({ colors }) => ({
     fontSize: 14,
     fontWeight: '800',
     color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
   },
   macroLabel: {
     fontSize: 12,
@@ -1501,6 +1502,7 @@ const useStyles = makeStyles(({ colors }) => ({
     fontWeight: '800',
     color: colors.textPrimary,
     marginTop: 2,
+    fontVariant: ['tabular-nums'],
   },
   macroTarget: {
     fontSize: 11,

@@ -61,7 +61,7 @@ const useStyles = makeStyles(({ colors, shadows }) => ({
     marginVertical: spacing.xs,
   },
   cardElevated: {
-    backgroundColor: colors.surfaceElevated,
+    backgroundColor: colors.surfaceCardElevated,
     borderColor: colors.borderSubtle,
     ...shadows.elevated,
   },

@@ -492,27 +492,27 @@ export function WeeklyNutritionProgress({
 
         {/* Stacked Horizontal Bar */}
         <View style={styles.stackedBar}>
-          <View style={[styles.stackedSegment, { flex: macroRatios.proteinPct, backgroundColor: colors.cyan }]} />
-          <View style={[styles.stackedSegment, { flex: macroRatios.carbsPct, backgroundColor: colors.amber }]} />
-          <View style={[styles.stackedSegment, { flex: macroRatios.fatPct, backgroundColor: colors.violet }]} />
+          <View style={[styles.stackedSegment, { flex: macroRatios.proteinPct, backgroundColor: colors.protein }]} />
+          <View style={[styles.stackedSegment, { flex: macroRatios.carbsPct, backgroundColor: colors.carbs }]} />
+          <View style={[styles.stackedSegment, { flex: macroRatios.fatPct, backgroundColor: colors.fat }]} />
         </View>
 
         {/* Legend */}
         <View style={styles.ratioLegend}>
           <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: colors.cyan }]} />
+            <View style={[styles.legendDot, { backgroundColor: colors.protein }]} />
             <Text style={styles.legendText}>
               Protein: <Text style={styles.legendBold}>{macroRatios.proteinPct}%</Text>
             </Text>
           </View>
           <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: colors.amber }]} />
+            <View style={[styles.legendDot, { backgroundColor: colors.carbs }]} />
             <Text style={styles.legendText}>
               Carbs: <Text style={styles.legendBold}>{macroRatios.carbsPct}%</Text>
             </Text>
           </View>
           <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: colors.violet }]} />
+            <View style={[styles.legendDot, { backgroundColor: colors.fat }]} />
             <Text style={styles.legendText}>
               Fat: <Text style={styles.legendBold}>{macroRatios.fatPct}%</Text>
             </Text>
@@ -901,11 +901,11 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: colors.borderSubtle,
   },
   netDiffPill: {
-    backgroundColor: colors.surfaceElevated,
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
     padding: spacing.md,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.borderSubtle,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
     marginTop: spacing.md,
   },
   netDiffRow: {
@@ -916,33 +916,36 @@ const useStyles = makeStyles(({ colors }) => ({
   netDiffLabel: {
     fontSize: 12,
     fontWeight: '600',
-    color: colors.textSecondary,
+    color: '#CBD5E1',
+    fontVariant: ['tabular-nums'],
   },
   netDiffBold: {
     fontWeight: '800',
-    color: colors.textPrimary,
+    color: '#FFFFFF',
+    fontVariant: ['tabular-nums'],
   },
   netDiffDelta: {
     fontSize: 12,
     fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
   insightBox: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.xs + 2,
-    backgroundColor: colors.primarySurface,
+    backgroundColor: 'rgba(16, 185, 129, 0.14)',
     padding: spacing.sm + 2,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.borderGlow,
+    borderColor: 'rgba(52, 211, 153, 0.3)',
     marginTop: spacing.md,
   },
   insightText: {
     flex: 1,
     fontSize: 12,
     fontWeight: '600',
-    color: colors.textPrimary,
-    lineHeight: 16,
+    color: '#F1F5F9',
+    lineHeight: 17,
   },
   subSectionTitle: {
     fontSize: 15,
