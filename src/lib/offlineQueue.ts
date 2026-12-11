@@ -2,6 +2,7 @@ import { AppState } from 'react-native';
 import { onlineManager } from '@tanstack/react-query';
 import { kv } from './kv';
 import { api, ApiError, type WorkoutSessionPayload, type MealType } from '../api/client';
+import { isTransientError } from './errors';
 
 /**
  * BUG-11: a workout completion, meal log, or weigh-in attempted on bad gym wifi used to
@@ -177,16 +178,6 @@ export function retryOperation(id: string): void {
 
 function isAuthError(err: unknown): boolean {
   return err instanceof ApiError && err.status === 401;
-}
-
-/** 0 and 408 are this client's own offline/timeout signals; 5xx is a server-side hiccup.
- * Anything else (400/403/404/422…) is the server rejecting the data itself — retrying
- * unchanged input would just fail the same way forever, so those are permanent. */
-function isTransientError(err: unknown): boolean {
-  if (err instanceof ApiError) {
-    return err.status === 0 || err.status === 408 || err.status >= 500;
-  }
-  return true;
 }
 
 function backoffDelay(attempts: number): number {

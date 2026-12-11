@@ -4,8 +4,8 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  Dimensions,
   Platform,
+  useWindowDimensions,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Image } from 'expo-image';
@@ -20,9 +20,8 @@ import { useRouter } from 'expo-router';
 import { FitLogDumbbell } from '../../src/components/ui/FitLogDumbbell';
 import { haptics } from '../../src/lib/haptics';
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
-
 export default function WelcomeScreen() {
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
@@ -51,8 +50,8 @@ export default function WelcomeScreen() {
 
       {/* Multi-Stop Cinematic Vignette & Ambient Darkness */}
       <Svg
-        height={SCREEN_HEIGHT}
-        width={SCREEN_WIDTH}
+        height={screenHeight}
+        width={screenWidth}
         style={StyleSheet.absoluteFill}
         pointerEvents="none"
       >
@@ -69,7 +68,7 @@ export default function WelcomeScreen() {
             <Stop offset="100%" stopColor="#020406" stopOpacity={0.98} />
           </LinearGradient>
         </Defs>
-        <Rect x="0" y="0" width={SCREEN_WIDTH} height={SCREEN_HEIGHT} fill="url(#heroVignette)" />
+        <Rect x="0" y="0" width={screenWidth} height={screenHeight} fill="url(#heroVignette)" />
       </Svg>
 
       {/* Main Foreground Container */}

@@ -347,7 +347,7 @@ function IconBtn({ label, disabled, onPress, children }: { label: string; disabl
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, shadows }) => ({
   flex: {
     flex: 1,
   },
@@ -358,6 +358,7 @@ const useStyles = makeStyles(({ colors }) => ({
     borderColor: colors.border,
     padding: spacing.md,
     marginBottom: spacing.md,
+    ...shadows.elevated,
   },
   header: {
     flexDirection: 'row',
@@ -467,7 +468,7 @@ const useStyles = makeStyles(({ colors }) => ({
     borderRadius: radius.md,
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderSubtle,
     color: colors.textPrimary,
     fontSize: 16,
     fontWeight: '700',
@@ -508,7 +509,7 @@ const useStyles = makeStyles(({ colors }) => ({
     borderRadius: radius.md,
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderSubtle,
     color: colors.textPrimary,
     fontSize: 13,
     fontWeight: '700',

@@ -11,7 +11,7 @@
  * payloads to bulk-add. The caller logs them via the MealEntry API.
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import {
   Modal,
   ScrollView,
@@ -142,7 +142,6 @@ const SOURCE_LABELS = {
 export function MealTemplateSheet({ visible, mealType, yesterdayMeals, planMealPayload, onApply, onClose }: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
-  const [activeTab, setActiveTab] = useState<'yesterday' | 'preset'>('yesterday');
 
   const templates = useMemo<MealTemplate[]>(() => {
     const out: MealTemplate[] = [];

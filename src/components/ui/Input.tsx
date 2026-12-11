@@ -101,7 +101,7 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: colors.surfaceElevated,
     borderRadius: radius.md,
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: colors.borderSubtle,
     paddingHorizontal: spacing.md,
     ...(Platform.OS === 'web'
       ? ({

@@ -36,10 +36,14 @@ export function QuickAddSheet({ visible, onClose }: QuickAddSheetProps) {
 
   useEffect(() => {
     if (visible) {
-      // Mount tracks `visible` becoming true; close (below) unmounts only after the exit animation finishes.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setRendered(true);
+      let active = true;
+      Promise.resolve().then(() => {
+        if (active) setRendered(true);
+      });
       progress.value = withSpring(1, SHEET_SPRING);
+      return () => {
+        active = false;
+      };
     } else {
       progress.value = withTiming(0, { duration: 180 }, (finished) => {
         if (finished) runOnJS(setRendered)(false);
@@ -164,10 +168,12 @@ const useStyles = makeStyles(({ colors, shadows }) => ({
     backgroundColor: colors.surface,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
+    borderTopWidth: 1,
+    borderColor: colors.borderSubtle,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.xs,
     gap: spacing.sm,
-    ...shadows.elevated,
+    ...shadows.card,
   },
   handleBar: {
     width: 36,

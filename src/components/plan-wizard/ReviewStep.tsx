@@ -3,6 +3,7 @@ import { View, Text, FlatList } from 'react-native';
 import { Info } from 'lucide-react-native';
 import { Badge, ErrorState, PressableScale, Skeleton } from '../ui';
 import { radius, spacing, makeStyles, useTheme } from '../../theme';
+import { formatRest } from '../../lib/format';
 import { isNoSupportedSplitResult, type PlanDayRoadmap, type PlanPreviewResult } from '../../types';
 import { blockMessages, infoMessages, messageText, warnMessages } from './messageCopy';
 import type { PlanWizardState } from './types';
@@ -17,11 +18,6 @@ interface ReviewStepProps {
     isError: boolean;
   };
   onRetry: () => void;
-}
-
-function formatRest(seconds: number): string {
-  if (seconds >= 60) return `rest ${Math.round(seconds / 60)} min`;
-  return `rest ${seconds}s`;
 }
 
 function paceZoneLabel(status: string): string {
@@ -267,7 +263,7 @@ function WorkoutDayCard({ day }: { day: PlanDayRoadmap }) {
           </View>
           <Text style={styles.exerciseMeta}>
             {ex.sets} × {ex.reps}
-            {ex.rpe != null ? ` @RPE ${ex.rpe}` : ''} · {formatRest(ex.rest_seconds)}
+            {ex.rpe != null ? ` @RPE ${ex.rpe}` : ''} · {formatRest(ex.rest_seconds, 'label')}
           </Text>
           {ex.progression_rule ? <Text style={styles.exerciseRule}>{ex.progression_rule}</Text> : null}
         </View>

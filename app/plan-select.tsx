@@ -21,7 +21,6 @@ import {
   ScheduleStep,
   TrainingStyleStep,
   buildPreviewPayload,
-  calculateRecommendedGoalWeight,
   defaultPlanWizardState,
   gateFromQuery,
   usePlanPreview,

@@ -2,21 +2,16 @@ import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
   TouchableOpacity,
   TextInput,
 } from 'react-native';
 import Animated, {
   FadeInDown,
-  FadeInUp,
   useAnimatedStyle,
   useSharedValue,
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation } from '@tanstack/react-query';
 import {
@@ -24,7 +19,6 @@ import {
   KeyRound,
   Lock,
   ArrowRight,
-  ArrowLeft,
   AlertCircle,
   Eye,
   EyeOff,
@@ -32,7 +26,8 @@ import {
   RefreshCw,
 } from 'lucide-react-native';
 import { api, extractErrorMessage } from '../../src/api/client';
-import { Button, Input, Card, useToast } from '../../src/components/ui';
+import { AuthScaffold } from '../../src/components/auth/AuthScaffold';
+import { Button, Input, useToast } from '../../src/components/ui';
 import { radius, spacing, makeStyles, useTheme } from '../../src/theme';
 import { haptics } from '../../src/lib/haptics';
 
@@ -141,54 +136,14 @@ export default function ForgotPasswordScreen() {
   const passwordsMatch = Boolean(confirm && password === confirm);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <KeyboardAvoidingView
-        style={styles.keyboardView}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          contentContainerStyle={styles.scrollContainer}
-          keyboardShouldPersistTaps="handled"
-        >
-          {/* Ambient Background Aura */}
-          <View style={styles.ambientAura} />
-
-          <View style={styles.contentWrapper}>
-            {/* Top Back Navigation Link */}
-            <TouchableOpacity
-              style={styles.backBtn}
-              onPress={() => {
-                haptics.selection();
-                router.back();
-              }}
-              hitSlop={12}
-            >
-              <ArrowLeft size={16} color={colors.textSecondary} />
-              <Text style={styles.backBtnText}>Back to Login</Text>
-            </TouchableOpacity>
-
-            {/* Brand Header */}
-            <Animated.View entering={FadeInUp.duration(500)} style={styles.brandContainer}>
-              <View style={styles.badgePill}>
-                <View style={styles.badgeDot} />
-                <Text style={styles.badgeText}>ACCOUNT SECURITY & RECOVERY</Text>
-              </View>
-
-              <View style={styles.logoIcon}>
-                <KeyRound size={26} color={colors.primaryLight} strokeWidth={2.4} />
-              </View>
-
-              <View style={styles.logoTextRow}>
-                <Text style={styles.brandTitle}>FIT</Text>
-                <Text style={styles.brandTitleAccent}>LOG</Text>
-              </View>
-              <Text style={styles.brandTagline}>Password Recovery System</Text>
-            </Animated.View>
-
-            {/* Recovery Card */}
-            <Animated.View entering={FadeInDown.delay(100).duration(500)}>
-              <Animated.View style={shakeStyle}>
-                <Card elevated style={styles.card}>
+    <AuthScaffold
+      badgeText="ACCOUNT SECURITY & RECOVERY"
+      tagline="Password Recovery System"
+      backLabel="Back to Login"
+      alwaysShowBack
+      headerIcon={<KeyRound size={26} color={colors.primaryLight} strokeWidth={2.4} />}
+      shakeStyle={shakeStyle}
+    >
                   {/* Step Progress Pills */}
                   <View style={styles.stepProgressRow}>
                     <View
@@ -487,135 +442,11 @@ export default function ForgotPasswordScreen() {
                       <Text style={styles.footerLink}>Log In</Text>
                     </TouchableOpacity>
                   </View>
-                </Card>
-              </Animated.View>
-            </Animated.View>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    </AuthScaffold>
   );
 }
 
-const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  keyboardView: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  scrollContainer: {
-    flexGrow: 1,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.xl,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  ambientAura: {
-    position: 'absolute',
-    top: -60,
-    width: 320,
-    height: 220,
-    borderRadius: 160,
-    backgroundColor: colors.primaryLight,
-    opacity: isDark ? 0.08 : 0.05,
-    alignSelf: 'center',
-  },
-  contentWrapper: {
-    width: '100%',
-    maxWidth: 420,
-  },
-  backBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    alignSelf: 'flex-start',
-    marginBottom: spacing.md,
-    paddingVertical: 4,
-    paddingHorizontal: 6,
-  },
-  backBtnText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.textSecondary,
-  },
-  brandContainer: {
-    alignItems: 'center',
-    marginBottom: spacing.xl,
-  },
-  badgePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-    borderRadius: radius.full,
-    marginBottom: spacing.md,
-  },
-  badgeDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.primaryLight,
-  },
-  badgeText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: colors.textSecondary,
-    letterSpacing: 0.6,
-  },
-  logoIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.borderBright,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.sm,
-    shadowColor: colors.primaryLight,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: isDark ? 0.25 : 0.12,
-    shadowRadius: 10,
-    elevation: 3,
-  },
-  logoTextRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  brandTitle: {
-    fontSize: 27,
-    fontWeight: '900',
-    color: colors.textPrimary,
-    letterSpacing: 1.2,
-  },
-  brandTitleAccent: {
-    fontSize: 27,
-    fontWeight: '900',
-    color: colors.primaryLight,
-    letterSpacing: 1.2,
-  },
-  brandTagline: {
-    fontSize: 12.5,
-    color: colors.textSecondary,
-    marginTop: spacing.xs - 2,
-    letterSpacing: 0.2,
-    fontWeight: '500',
-  },
-  card: {
-    padding: spacing.xl,
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.card,
-  },
+const useStyles = makeStyles(({ colors, isDark }) => ({
   stepProgressRow: {
     flexDirection: 'row',
     alignItems: 'center',

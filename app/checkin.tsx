@@ -4,19 +4,16 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Animated, { FadeInDown, FadeIn, FadeOut } from 'react-native-reanimated';
 import { Footprints, Moon, Scale, Zap } from 'lucide-react-native';
-import { api, ApiError, extractErrorMessage } from '../src/api/client';
+import { api, extractErrorMessage } from '../src/api/client';
 import { Badge, Button, DateNavigator, Input, PressableScale, SheetScreen, Skeleton, useToast } from '../src/components/ui';
 import { radius, spacing, makeStyles, useTheme } from '../src/theme';
 import { isValidDateKey, parseNumberInput, toDateKey } from '../src/lib/format';
+import { isTransientApiError } from '../src/lib/errors';
 import { invalidateTrackingData } from '../src/lib/queries';
 import { useAuth } from '../src/providers/auth';
 import type { DailyLog, WeightEntry } from '../src/types';
 import { haptics } from '../src/lib/haptics';
 import { enqueueOperation } from '../src/lib/offlineQueue';
-
-function isTransientApiError(err: unknown): boolean {
-  return err instanceof ApiError && (err.status === 0 || err.status === 408 || err.status >= 500);
-}
 
 const RATING_VALUES = [1, 2, 3, 4, 5];
 

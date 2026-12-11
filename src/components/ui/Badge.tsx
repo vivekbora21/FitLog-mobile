@@ -42,7 +42,7 @@ export function Badge({ label, tone = 'emerald', icon, style }: BadgeProps) {
   );
 }
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles(({ isDark }) => ({
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -62,27 +62,27 @@ const useStyles = makeStyles(() => ({
     textTransform: 'uppercase',
   },
   emerald: {
-    backgroundColor: 'rgba(16, 185, 129, 0.12)',
-    borderColor: 'rgba(16, 185, 129, 0.3)',
+    backgroundColor: isDark ? 'rgba(52, 211, 153, 0.16)' : 'rgba(16, 185, 129, 0.12)',
+    borderColor: isDark ? 'rgba(52, 211, 153, 0.38)' : 'rgba(16, 185, 129, 0.3)',
   },
   cyan: {
-    backgroundColor: 'rgba(2, 132, 199, 0.12)',
-    borderColor: 'rgba(2, 132, 199, 0.3)',
+    backgroundColor: isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(2, 132, 199, 0.12)',
+    borderColor: isDark ? 'rgba(56, 189, 248, 0.38)' : 'rgba(2, 132, 199, 0.3)',
   },
   amber: {
-    backgroundColor: 'rgba(217, 119, 6, 0.12)',
-    borderColor: 'rgba(217, 119, 6, 0.3)',
+    backgroundColor: isDark ? 'rgba(251, 191, 36, 0.16)' : 'rgba(217, 119, 6, 0.12)',
+    borderColor: isDark ? 'rgba(251, 191, 36, 0.38)' : 'rgba(217, 119, 6, 0.3)',
   },
   violet: {
-    backgroundColor: 'rgba(124, 58, 237, 0.12)',
-    borderColor: 'rgba(124, 58, 237, 0.3)',
+    backgroundColor: isDark ? 'rgba(196, 181, 253, 0.16)' : 'rgba(124, 58, 237, 0.12)',
+    borderColor: isDark ? 'rgba(196, 181, 253, 0.38)' : 'rgba(124, 58, 237, 0.3)',
   },
   rose: {
-    backgroundColor: 'rgba(225, 29, 72, 0.12)',
-    borderColor: 'rgba(225, 29, 72, 0.3)',
+    backgroundColor: isDark ? 'rgba(251, 113, 133, 0.16)' : 'rgba(225, 29, 72, 0.12)',
+    borderColor: isDark ? 'rgba(251, 113, 133, 0.38)' : 'rgba(225, 29, 72, 0.3)',
   },
   slate: {
-    backgroundColor: 'rgba(148, 163, 184, 0.12)',
-    borderColor: 'rgba(148, 163, 184, 0.25)',
+    backgroundColor: isDark ? 'rgba(148, 163, 184, 0.18)' : 'rgba(148, 163, 184, 0.14)',
+    borderColor: isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(148, 163, 184, 0.3)',
   },
 }));

@@ -15,10 +15,6 @@ export function compareDateKeys(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-export function dateKeyToLocalDate(key: string): Date {
-  return parseDateKey(key);
-}
-
 /**
  * Consecutive-day logging streak, counted backward from the most recent day
  * the user had a chance to log (today, or yesterday if today isn't logged yet).
@@ -107,18 +103,6 @@ export function humanize(value?: string | null): string {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-/** Last 7 days ending today, oldest first. */
-export function getLastSevenDays(): Date[] {
-  const days: Date[] = [];
-  const today = new Date();
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(today);
-    d.setDate(today.getDate() - i);
-    days.push(d);
-  }
-  return days;
-}
-
 /** Compact training volume: "850 kg", "12.4 t". */
 export function formatVolume(kg?: number | null): string {
   if (!kg || kg <= 0) return '0 kg';
@@ -130,6 +114,23 @@ export function formatVolume(kg?: number | null): string {
 export function parseDateKey(key: string): Date {
   const [y, m, d] = key.split('-').map(Number);
   return new Date(y, (m || 1) - 1, d || 1);
+}
+
+/** Returns the Monday date key ("YYYY-MM-DD") for the week containing `dateKey`. */
+export function mondayKey(dateKey: string): string {
+  const d = parseDateKey(dateKey.slice(0, 10));
+  const dow = d.getDay();
+  d.setDate(d.getDate() + (dow === 0 ? -6 : 1 - dow));
+  return toDateKey(d);
+}
+
+export function formatRest(seconds?: number | null, style: 'short' | 'label' = 'short'): string {
+  if (!seconds || seconds < 60) {
+    const s = seconds || 0;
+    return style === 'label' ? `rest ${s}s` : `${s}s`;
+  }
+  const minutes = Math.round(seconds / 60);
+  return style === 'label' ? `rest ${minutes} min` : `${minutes}m`;
 }
 
 export function shiftDateKey(key: string, days: number): string {
@@ -225,7 +226,7 @@ export function calculateBMI(weightKg?: number | null, heightCm?: number | null)
   return Number.isFinite(bmi) ? Math.round(bmi * 10) / 10 : null;
 }
 
-export type BMITone = 'cyan' | 'success' | 'amber' | 'error';
+type BMITone = 'cyan' | 'success' | 'amber' | 'error';
 
 /** Standard WHO adult BMI bands, each mapped to a theme color tone. */
 export function getBMICategory(bmi: number): { label: string; tone: BMITone } {

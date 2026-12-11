@@ -8,7 +8,7 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 import { haptics } from '../../lib/haptics';
-import { radius, spacing, makeStyles, useTheme } from '../../theme';
+import { spacing, makeStyles, useTheme } from '../../theme';
 import { QuickAddSheet } from './QuickAddSheet';
 
 type TabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>>[0];

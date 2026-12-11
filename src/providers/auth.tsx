@@ -4,6 +4,7 @@ import { api, ApiError } from '../api/client';
 import { getAccessToken } from '../lib/secureStore';
 import { getCachedUser, setCachedUser, clearCachedUser } from '../lib/userCache';
 import { resumeQueueAfterLogin, setOfflineQueueUser } from '../lib/offlineQueue';
+import { getDeviceTimezone } from '../lib/timezone';
 import type { User } from '../types';
 
 interface AuthContextType {
@@ -25,29 +26,12 @@ function isAuthRejection(error: unknown): boolean {
   return error instanceof ApiError && error.status === 401;
 }
 
-// Keeps the server's per-user timezone (used for every "today" boundary: plan day
-// numbering, nutrition date, exercise-calorie attribution) in sync with the device's
-// actual timezone. Best-effort and silent: a stale timezone is a correctness bug worth
-// fixing quietly in the background, not something to interrupt the user about, and it
-// must never block sign-in if the network call fails.
-const TIMEZONE_CANONICAL_MAP: Record<string, string> = {
-  'Asia/Calcutta': 'Asia/Kolkata',
-  'Asia/Katmandu': 'Asia/Kathmandu',
-  'Asia/Saigon': 'Asia/Ho_Chi_Minh',
-};
-
 function syncDeviceTimezone(userData: User) {
-  try {
-    const rawTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const deviceTimezone = rawTimezone ? (TIMEZONE_CANONICAL_MAP[rawTimezone] || rawTimezone) : null;
-    if (deviceTimezone && deviceTimezone !== userData.profile?.timezone) {
-      api.updateMe({ profile: { timezone: deviceTimezone } }).catch(() => {
-        // Offline or transient failure — next successful sync point will retry.
-      });
-    }
-  } catch {
-    // Intl.DateTimeFormat should always be available on Hermes, but never let
-    // timezone detection itself break sign-in.
+  const deviceTimezone = getDeviceTimezone();
+  if (deviceTimezone && deviceTimezone !== userData.profile?.timezone) {
+    api.updateMe({ profile: { timezone: deviceTimezone } }).catch(() => {
+      // Offline or transient failure — next successful sync point will retry.
+    });
   }
 }
 
@@ -110,6 +94,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     api.onUnauthorized(() => {
       clearCachedUser();
       setUser(null);
+      setOfflineQueueUser(null);
+      queryClient.clear();
     });
 
     // Stay signed in until the user logs out: tokens are cleared only on a real 401, never on
@@ -124,6 +110,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const cachedUser = await getCachedUser();
       if (cachedUser) {
+        // Scope offline writes immediately before user interaction begins.
+        setOfflineQueueUser(String(cachedUser.id));
         // Enter the app immediately; revalidate in the background.
         setUser(cachedUser);
         setIsLoading(false);
@@ -143,7 +131,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     bootstrapAuth();
-  }, [applyUser]);
+  }, [applyUser, queryClient]);
 
   return (
     <AuthContext.Provider

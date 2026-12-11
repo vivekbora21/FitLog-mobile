@@ -72,6 +72,7 @@ function RootNavigator() {
         <Stack.Screen name="plan" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="onboarding" options={{ ...modal, gestureEnabled: false }} />
         <Stack.Screen name="plan-select" options={modal} />
+        <Stack.Screen name="nutrition-targets" options={modal} />
         <Stack.Screen name="gym/join" options={modal} />
         <Stack.Screen name="invite/[token]" options={modal} />
       </Stack>

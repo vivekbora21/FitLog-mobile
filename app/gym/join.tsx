@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { View, Text, FlatList } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -7,17 +7,9 @@ import { api, extractErrorMessage } from '../../src/api/client';
 import { Badge, Button, EmptyState, ErrorState, Input, LoadingSpinner, SheetScreen, useToast } from '../../src/components/ui';
 import { radius, spacing, makeStyles, useTheme } from '../../src/theme';
 import { haptics } from '../../src/lib/haptics';
+import { useDebounced } from '../../src/hooks/useDebounced';
 import { useAuth } from '../../src/providers/auth';
 import type { GymDirectoryEntry } from '../../src/types';
-
-function useDebounced<T>(value: T, ms: number): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return debounced;
-}
 
 export default function JoinGymScreen() {
   const { colors } = useTheme();

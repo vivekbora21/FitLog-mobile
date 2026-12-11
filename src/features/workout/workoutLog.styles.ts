@@ -1,0 +1,198 @@
+import { makeStyles, radius, spacing } from '../../theme';
+
+export const useStyles = makeStyles(({ colors }) => ({
+  clockRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.md,
+  },
+  clock: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  liveDotWrap: {
+    width: 14,
+    height: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  liveDotHalo: {
+    position: 'absolute',
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: colors.error,
+  },
+  liveDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.error,
+  },
+  clockText: {
+    fontSize: 28,
+    fontWeight: '900',
+    color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+    letterSpacing: -0.5,
+  },
+  clockEdit: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 36,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.full,
+    backgroundColor: colors.surfaceElevated,
+  },
+  clockEditText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.textSecondary,
+  },
+  summary: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.textMuted,
+    textAlign: 'center',
+    marginBottom: spacing.sm,
+  },
+  emptyHint: {
+    fontSize: 13,
+    color: colors.textMuted,
+    textAlign: 'center',
+    marginVertical: spacing.lg,
+  },
+  addExerciseBtn: {
+    marginBottom: spacing.lg,
+  },
+  notes: {
+    minHeight: 70,
+    textAlignVertical: 'top',
+  },
+  notesContainer: {
+    marginBottom: 0,
+  },
+  errorText: {
+    fontSize: 14,
+    color: colors.error,
+  },
+  quickDateRow: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+    marginBottom: spacing.sm,
+  },
+  quickDatePill: {
+    flex: 1,
+    paddingVertical: 7,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickDatePillActive: {
+    backgroundColor: colors.primarySurface,
+    borderColor: colors.primaryLight,
+  },
+  quickDateText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.textSecondary,
+  },
+  quickDateTextActive: {
+    color: colors.primaryLight,
+    fontWeight: '800',
+  },
+  quickDateSubtext: {
+    fontSize: 9,
+    fontWeight: '600',
+    color: colors.textMuted,
+    marginTop: 1,
+  },
+  quickDateSubtextActive: {
+    color: colors.primaryLight,
+  },
+  pastDateBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
+    backgroundColor: colors.amberGlow,
+    borderWidth: 1,
+    borderColor: 'rgba(217, 119, 6, 0.3)',
+    marginBottom: spacing.sm,
+  },
+  pastDateBannerText: {
+    fontSize: 12,
+    color: colors.amber,
+    fontWeight: '600',
+  },
+  emptyCard: {
+    padding: spacing.md,
+    gap: spacing.xs,
+    marginVertical: spacing.md,
+  },
+  emptyCardTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  emptyCardDesc: {
+    fontSize: 12,
+    color: colors.textMuted,
+    lineHeight: 17,
+  },
+  emptyCardActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  exerciseActionRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  resumeCard: {
+    padding: spacing.xl,
+    alignItems: 'center',
+    gap: spacing.md,
+    marginTop: spacing.xl,
+    backgroundColor: colors.surface,
+  },
+  resumeIconWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: radius.full,
+    backgroundColor: colors.primarySurface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.xs,
+  },
+  resumeTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: colors.textPrimary,
+    textAlign: 'center',
+  },
+  resumeSubtitle: {
+    fontSize: 14,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 20,
+    paddingHorizontal: spacing.sm,
+  },
+  resumeBtnCol: {
+    width: '100%',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  resumeActionBtn: {
+    width: '100%',
+  },
+}));

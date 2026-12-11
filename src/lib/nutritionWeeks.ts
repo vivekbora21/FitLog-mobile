@@ -1,5 +1,5 @@
 import type { MacroTarget, NutritionHistoryDay, WeeklyNutritionDayItem, WeeklyNutritionSummary } from '../types';
-import { parseDateKey, shiftDateKey, toDateKey } from './format';
+import { parseDateKey, toDateKey } from './format';
 
 export interface WeeklyMacroRatio {
   proteinPct: number;

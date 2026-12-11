@@ -22,11 +22,12 @@ import {
 import { Card, Badge, PressableScale, ProgressBar } from '../ui';
 import { NutritionHeroCard } from './NutritionHeroCard';
 import { WeeklyCalorieBars } from './WeeklyCalorieBars';
-import { radius, spacing, motion, makeStyles, useTheme } from '../../theme';
+import { spacing, motion, useTheme } from '../../theme';
+import { useStyles } from './WeeklyNutritionProgress.styles';
 import { formatNumber } from '../../types';
 import type { MacroTarget, NutritionHistoryDay, WeeklyNutritionSummary } from '../../types';
 import { calculateMacroRatio, computeWeeklyNutritionSummaries } from '../../lib/nutritionWeeks';
-import { formatDayLabel, toDateKey } from '../../lib/format';
+import { formatDayLabel } from '../../lib/format';
 import { haptics } from '../../lib/haptics';
 
 interface WeeklyNutritionProgressProps {
@@ -52,7 +53,6 @@ export function WeeklyNutritionProgress({
 }: WeeklyNutritionProgressProps) {
   const { colors } = useTheme();
   const styles = useStyles();
-  const todayKey = toDateKey(new Date());
 
   // Compute all weekly summaries
   const weeks = useMemo(() => {
@@ -93,7 +93,6 @@ export function WeeklyNutritionProgress({
     target_fat,
     target_water,
     logged_count,
-    total_days,
     net_calorie_diff,
     calorie_adherence_pct,
     protein_adherence_pct,
@@ -113,10 +112,10 @@ export function WeeklyNutritionProgress({
   const weeklyCalorieBudget = target_calories * 7;
   const weeklyCaloriesConsumed = days.reduce((sum, d) => sum + d.total_calories, 0);
 
-  // Calorie ring status
-  let ringColor = colors.primaryLight;
-  let ringGradient = colors.cyan;
-  let ringValueColor = colors.textPrimary;
+  // Calorie ring status (rendered inside dark HeroBanner, so always use hero* colors)
+  let ringColor = colors.heroEmerald;
+  let ringGradient = colors.heroCyan;
+  let ringValueColor = colors.heroTextPrimary;
   let statusBadgeLabel = `${logged_count}/7 Days Logged`;
   let statusBadgeTone: 'emerald' | 'cyan' | 'amber' | 'slate' = 'slate';
 
@@ -130,20 +129,20 @@ export function WeeklyNutritionProgress({
 
   if (isCut) {
     if (avg_calories <= target_calories && logged_count > 0) {
-      ringColor = colors.primaryLight;
-      ringGradient = colors.cyan;
+      ringColor = colors.heroEmerald;
+      ringGradient = colors.heroCyan;
     } else if (logged_count > 0) {
-      ringColor = colors.warning;
-      ringGradient = colors.rose;
-      ringValueColor = colors.warning;
+      ringColor = colors.heroAmber;
+      ringGradient = colors.heroDanger;
+      ringValueColor = colors.heroAmber;
     }
   } else if (isBulk) {
     if (avg_calories >= target_calories && logged_count > 0) {
-      ringColor = colors.success;
-      ringGradient = colors.cyan;
+      ringColor = colors.heroEmerald;
+      ringGradient = colors.heroCyan;
     } else if (logged_count > 0) {
-      ringColor = colors.amber;
-      ringGradient = colors.primaryLight;
+      ringColor = colors.heroAmber;
+      ringGradient = colors.heroEmerald;
     }
   }
 
@@ -221,15 +220,15 @@ export function WeeklyNutritionProgress({
             <View
               style={[
                 styles.planIconCircle,
-                { backgroundColor: isBulk ? `${colors.amber}22` : isCut ? `${colors.primaryLight}22` : `${colors.cyan}22` },
+                { backgroundColor: isBulk ? `${colors.heroAmber}26` : isCut ? `${colors.heroEmerald}26` : `${colors.heroCyan}26` },
               ]}
             >
               {isBulk ? (
-                <Dumbbell size={16} color={colors.amber} />
+                <Dumbbell size={16} color={colors.heroAmber} />
               ) : isCut ? (
-                <Flame size={16} color={colors.primaryLight} />
+                <Flame size={16} color={colors.heroEmerald} />
               ) : (
-                <ShieldCheck size={16} color={colors.cyan} />
+                <ShieldCheck size={16} color={colors.heroCyan} />
               )}
             </View>
           }
@@ -240,11 +239,11 @@ export function WeeklyNutritionProgress({
           gaugeGradient={ringGradient}
           centerIcon={
             isBulk ? (
-              <Dumbbell size={14} color={colors.amber} />
+              <Dumbbell size={14} color={colors.heroAmber} />
             ) : isCut ? (
-              <Flame size={14} color={colors.primaryLight} />
+              <Flame size={14} color={colors.heroEmerald} />
             ) : (
-              <ShieldCheck size={14} color={colors.cyan} />
+              <ShieldCheck size={14} color={colors.heroCyan} />
             )
           }
           primaryValue={avg_calories > 0 ? formatNumber(avg_calories) : '--'}
@@ -281,13 +280,13 @@ export function WeeklyNutritionProgress({
               label: 'Daily Avg',
               value: avg_calories > 0 ? formatNumber(avg_calories) : '--',
               unit: avg_calories > 0 ? 'kcal' : undefined,
-              icon: <Utensils size={11} color={colors.primaryLight} />,
+              icon: <Utensils size={11} color={colors.heroEmerald} />,
             },
             {
               label: isBulk ? 'Min Floor' : isCut ? 'Deficit Max' : 'Goal',
               value: formatNumber(target_calories),
               unit: 'kcal',
-              icon: <ShieldCheck size={11} color={colors.cyan} />,
+              icon: <ShieldCheck size={11} color={colors.heroCyan} />,
             },
             {
               label: 'Weekly Pace',
@@ -306,14 +305,14 @@ export function WeeklyNutritionProgress({
               highlight: true,
               accentColor:
                 logged_count === 0
-                  ? colors.textMuted
+                  ? colors.heroTextSecondary
                   : isCut
                   ? calDiff <= 0
-                    ? colors.primaryLight
-                    : colors.rose
+                    ? colors.heroEmerald
+                    : colors.heroDanger
                   : calDiff >= 0
-                  ? colors.success
-                  : colors.amber,
+                  ? colors.heroEmerald
+                  : colors.heroAmber,
               badgeText:
                 logged_count === 0
                   ? undefined
@@ -343,12 +342,12 @@ export function WeeklyNutritionProgress({
                   size={11}
                   color={
                     logged_count === 0
-                      ? colors.textMuted
+                      ? colors.heroTextSecondary
                       : isCut
                       ? calDiff <= 0
-                        ? colors.primaryLight
-                        : colors.rose
-                      : colors.success
+                        ? colors.heroEmerald
+                        : colors.heroDanger
+                      : colors.heroEmerald
                   }
                 />
               ),
@@ -365,7 +364,7 @@ export function WeeklyNutritionProgress({
                 <Text
                   style={[
                     styles.netDiffDelta,
-                    { color: net_calorie_diff <= 0 ? colors.cyan : colors.amber },
+                    { color: net_calorie_diff <= 0 ? colors.heroCyan : colors.heroAmber },
                   ]}
                 >
                   {net_calorie_diff > 0 ? `+${formatNumber(net_calorie_diff)}` : formatNumber(net_calorie_diff)} kcal
@@ -373,7 +372,7 @@ export function WeeklyNutritionProgress({
               </View>
               <ProgressBar
                 percentage={Math.min(100, Math.round((weeklyCaloriesConsumed / Math.max(1, weeklyCalorieBudget)) * 100))}
-                color={isCut && weeklyCaloriesConsumed > weeklyCalorieBudget ? colors.warning : colors.primaryLight}
+                color={isCut && weeklyCaloriesConsumed > weeklyCalorieBudget ? colors.heroAmber : colors.heroEmerald}
                 height={6}
                 style={{ marginTop: 6 }}
               />
@@ -382,7 +381,7 @@ export function WeeklyNutritionProgress({
 
           {/* Copilot Insight note */}
           <View style={styles.insightBox}>
-            <Sparkles size={15} color={colors.primaryLight} style={{ marginTop: 1 }} />
+            <Sparkles size={15} color={colors.heroEmerald} style={{ marginTop: 1 }} />
             <Text style={styles.insightText}>{copilot_insight}</Text>
           </View>
         </NutritionHeroCard>
@@ -754,539 +753,3 @@ export function WeeklyNutritionProgress({
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  container: {
-    gap: spacing.md,
-    marginBottom: spacing.xl,
-  },
-  weekNavCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.sm + 2,
-    paddingHorizontal: spacing.md,
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-  },
-  weekNavArrow: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-  },
-  weekNavArrowDisabled: {
-    opacity: 0.4,
-  },
-  weekNavCenter: {
-    alignItems: 'center',
-  },
-  weekNavTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  weekNavTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  weekNavSub: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: colors.textMuted,
-    marginTop: 2,
-  },
-  resetWeekBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: colors.primarySurface,
-    paddingVertical: spacing.xs + 2,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.borderGlow,
-  },
-  resetWeekBtnText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.primaryLight,
-  },
-  heroCard: {
-    padding: spacing.xl,
-    alignItems: 'stretch',
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-  },
-  heroHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.md,
-  },
-  heroHeaderLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  planIconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroHeaderTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  heroHeaderSubtitle: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: colors.textMuted,
-  },
-  heroTop: {
-    alignItems: 'center',
-    marginVertical: spacing.sm,
-  },
-  ringNumber: {
-    fontSize: 32,
-    fontWeight: '900',
-    letterSpacing: -0.5,
-  },
-  ringUnit: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: colors.textMuted,
-    textTransform: 'uppercase',
-  },
-  ringSublabel: {
-    fontSize: 12,
-    fontWeight: '800',
-    marginTop: 2,
-  },
-  heroStatsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: spacing.lg,
-    paddingTop: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.borderSubtle,
-  },
-  heroStat: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  heroStatValue: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  heroStatLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: colors.textMuted,
-    textTransform: 'uppercase',
-    marginTop: 2,
-  },
-  heroDivider: {
-    width: 1,
-    height: 28,
-    backgroundColor: colors.borderSubtle,
-  },
-  netDiffPill: {
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-    padding: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
-    marginTop: spacing.md,
-  },
-  netDiffRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  netDiffLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#CBD5E1',
-    fontVariant: ['tabular-nums'],
-  },
-  netDiffBold: {
-    fontWeight: '800',
-    color: '#FFFFFF',
-    fontVariant: ['tabular-nums'],
-  },
-  netDiffDelta: {
-    fontSize: 12,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-  },
-  insightBox: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.xs + 2,
-    backgroundColor: 'rgba(16, 185, 129, 0.14)',
-    padding: spacing.sm + 2,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: 'rgba(52, 211, 153, 0.3)',
-    marginTop: spacing.md,
-  },
-  insightText: {
-    flex: 1,
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#F1F5F9',
-    lineHeight: 17,
-  },
-  subSectionTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: colors.textPrimary,
-    marginBottom: spacing.xs + 2,
-    marginTop: spacing.xs,
-  },
-  macroGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  macroCard: {
-    width: '48%',
-    flexGrow: 1,
-    backgroundColor: colors.surface,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  macroCardTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 4,
-  },
-  macroDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-  },
-  macroCardTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.textSecondary,
-    flex: 1,
-  },
-  macroCardValue: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: colors.textPrimary,
-    letterSpacing: -0.5,
-  },
-  macroCardUnit: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.textMuted,
-  },
-  macroCardTarget: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: colors.textMuted,
-    marginTop: 2,
-  },
-  macroCardAdherence: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: colors.textSecondary,
-    marginTop: 4,
-    textAlign: 'right',
-  },
-  nutrientBreakdownCard: {
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  ratioDivider: {
-    height: 1,
-    backgroundColor: colors.borderSubtle,
-    marginVertical: spacing.md,
-  },
-  ratioHeader: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    marginBottom: spacing.sm,
-  },
-  ratioTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  ratioSub: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: colors.textMuted,
-  },
-  stackedBar: {
-    flexDirection: 'row',
-    height: 12,
-    borderRadius: radius.full,
-    overflow: 'hidden',
-    backgroundColor: colors.surfaceElevated,
-    gap: 2,
-  },
-  stackedSegment: {
-    height: '100%',
-  },
-  ratioLegend: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    marginTop: spacing.sm,
-    paddingTop: spacing.xs,
-  },
-  legendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  legendDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  legendText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: colors.textSecondary,
-  },
-  legendBold: {
-    fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  daysListCard: {
-    padding: 0,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
-  },
-  dayRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.sm + 2,
-    paddingHorizontal: spacing.md,
-    backgroundColor: colors.surface,
-  },
-  dayRowBorder: {
-    borderTopWidth: 1,
-    borderTopColor: colors.borderSubtle,
-  },
-  dayRowSelected: {
-    backgroundColor: colors.surfaceElevated,
-    borderLeftWidth: 3,
-    borderLeftColor: colors.primaryLight,
-  },
-  dayRowLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    flex: 1,
-  },
-  dayRowBadge: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dayRowBadgeToday: {
-    borderColor: colors.primaryLight,
-    backgroundColor: colors.primarySurface,
-  },
-  dayRowWeekday: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: colors.textMuted,
-    textTransform: 'uppercase',
-  },
-  dayRowNumber: {
-    fontSize: 14,
-    fontWeight: '900',
-    color: colors.textPrimary,
-    lineHeight: 16,
-  },
-  dayRowInfo: {
-    flex: 1,
-  },
-  dayRowTitleLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  dayRowTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  dayRowMacros: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: 3,
-  },
-  dayRowMacroItem: {
-    fontSize: 11,
-    color: colors.textMuted,
-  },
-  dayRowMacroVal: {
-    fontWeight: '700',
-    color: colors.textSecondary,
-  },
-  dayRowMacroDot: {
-    fontSize: 10,
-    color: colors.textMuted,
-  },
-  dayRowEmptyText: {
-    fontSize: 11,
-    color: colors.textMuted,
-    marginTop: 2,
-    fontStyle: 'italic',
-  },
-  dayRowRight: {
-    alignItems: 'flex-end',
-    marginLeft: spacing.sm,
-  },
-  dayRowCalBtn: {
-    alignItems: 'flex-end',
-  },
-  dayRowCalories: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  dayRowCalTarget: {
-    fontSize: 11,
-    fontWeight: '500',
-    color: colors.textMuted,
-  },
-  dayRowDelta: {
-    fontSize: 11,
-    fontWeight: '700',
-    marginTop: 1,
-  },
-  dayRowQuickLog: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: colors.primarySurface,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 5,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.borderGlow,
-  },
-  dayRowQuickLogText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: colors.primaryLight,
-  },
-  dailyLogsToggleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    paddingVertical: spacing.sm + 2,
-    paddingHorizontal: spacing.md,
-  },
-  dailyLogsToggleRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  historySectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.xs + 2,
-    marginTop: spacing.md,
-    gap: spacing.sm,
-  },
-  historyTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  historySubhead: {
-    fontSize: 12,
-    color: colors.textMuted,
-    fontWeight: '500',
-    marginTop: 2,
-  },
-  entriesToggleWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radius.md,
-    padding: 3,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-  },
-  entriesToggleBtn: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 5,
-    borderRadius: radius.sm,
-  },
-  entriesToggleBtnActive: {
-    backgroundColor: colors.primarySurface,
-    borderWidth: 1,
-    borderColor: colors.borderGlow,
-  },
-  entriesToggleText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: colors.textMuted,
-  },
-  entriesToggleTextActive: {
-    color: colors.primaryLight,
-  },
-  daysListActionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    backgroundColor: colors.surfaceElevated,
-    borderTopWidth: 1,
-    borderTopColor: colors.borderSubtle,
-  },
-  daysListActionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingVertical: 5,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.primarySurface,
-    borderWidth: 1,
-    borderColor: colors.borderGlow,
-  },
-  daysListActionText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: colors.primaryLight,
-  },
-}));

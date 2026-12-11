@@ -525,7 +525,7 @@ function SettingsRow({ icon, iconTint, title, subtitle, right, first, onPress }:
   return <View style={[styles.row, !first && styles.rowBorder]}>{content}</View>;
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, shadows }) => ({
   editBtn: {
     width: 44,
     height: 44,
@@ -552,6 +552,7 @@ const useStyles = makeStyles(({ colors }) => ({
     paddingBottom: spacing.lg,
     paddingHorizontal: spacing.lg,
     overflow: 'hidden',
+    ...shadows.card,
   },
   heroGlow: {
     position: 'absolute',
@@ -619,6 +620,7 @@ const useStyles = makeStyles(({ colors }) => ({
     borderWidth: 1,
     borderColor: colors.border,
     overflow: 'hidden',
+    ...shadows.elevated,
   },
   row: {
     flexDirection: 'row',

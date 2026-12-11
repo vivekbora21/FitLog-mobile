@@ -59,11 +59,12 @@ const useStyles = makeStyles(({ colors, shadows }) => ({
     borderColor: colors.border,
     padding: spacing.lg,
     marginVertical: spacing.xs,
+    ...shadows.elevated,
   },
   cardElevated: {
     backgroundColor: colors.surfaceCardElevated,
     borderColor: colors.borderSubtle,
-    ...shadows.elevated,
+    ...shadows.card,
   },
   cardHighlighted: {
     borderColor: colors.borderGlow,

@@ -35,7 +35,7 @@ export function EmptyState({ title, description, icon, action }: EmptyStateProps
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, shadows }) => ({
   container: {
     padding: spacing.xxl,
     alignItems: 'center',
@@ -45,6 +45,7 @@ const useStyles = makeStyles(({ colors }) => ({
     borderWidth: 1,
     borderColor: colors.border,
     marginVertical: spacing.md,
+    ...shadows.elevated,
   },
   iconContainer: {
     width: 56,

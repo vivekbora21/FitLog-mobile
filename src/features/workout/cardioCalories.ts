@@ -8,7 +8,7 @@
  *      account for both speed and incline.
  *   3. Otherwise → MET × body weight × time, with MET scaled by intensity zone.
  */
-import { parseDateKey, parseNumberInput } from '../../lib/format';
+import { calculateAge, parseNumberInput } from '../../lib/format';
 
 export type CardioModality =
   | 'WALK_RUN'
@@ -49,7 +49,7 @@ const INTENSITY_MULTIPLIERS: [string, number][] = [
 // ACSM treats < ~8 km/h as walking; above that, the running equation applies.
 const RUN_THRESHOLD_KMH = 8;
 
-export function detectCardioModality(name?: string): CardioModality {
+function detectCardioModality(name?: string): CardioModality {
   const n = (name ?? '').toLowerCase();
   if (n.includes('cycl') || n.includes('bike') || n.includes('spin')) return 'CYCLING';
   if (n.includes('row')) return 'ROWING';
@@ -71,19 +71,6 @@ export function detectCardioModality(name?: string): CardioModality {
 function intensityMultiplier(intensity?: string): number {
   const i = (intensity ?? '').toLowerCase();
   return INTENSITY_MULTIPLIERS.find(([key]) => i.includes(key))?.[1] ?? 1.0;
-}
-
-export function ageFromDateOfBirth(dob?: string | null, today = new Date()): number | null {
-  if (!dob) return null;
-  // dob is a date-only string (YYYY-MM-DD); new Date(dob) parses that as UTC
-  // midnight, which can render as the prior day in local time and shift the
-  // computed age by a year near a birthday for anyone west of UTC.
-  const birth = parseDateKey(dob);
-  if (Number.isNaN(birth.getTime())) return null;
-  let age = today.getFullYear() - birth.getFullYear();
-  const m = today.getMonth() - birth.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
-  return age > 0 && age < 120 ? age : null;
 }
 
 export interface CardioCalorieInput {
@@ -159,7 +146,7 @@ export function cardioProfileFromUser(
 ): CardioCalorieProfile {
   return {
     weightKg: profile?.weight_kg ?? null,
-    age: ageFromDateOfBirth(profile?.date_of_birth),
+    age: calculateAge(profile?.date_of_birth),
     sex: profile?.sex ?? null,
   };
 }

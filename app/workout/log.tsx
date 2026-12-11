@@ -11,9 +11,10 @@ import Animated, {
 } from 'react-native-reanimated';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Clock, Pencil, Plus, Sparkles } from 'lucide-react-native';
-import { api, ApiError, extractErrorMessage, type WorkoutSessionPayload } from '../../src/api/client';
+import { api, extractErrorMessage, type WorkoutSessionPayload } from '../../src/api/client';
 import { Button, Card, ConfirmModal, DateNavigator, Input, PressableScale, SheetScreen, useToast } from '../../src/components/ui';
-import { makeStyles, radius, spacing, useTheme } from '../../src/theme';
+import { useTheme } from '../../src/theme';
+import { useStyles } from '../../src/features/workout/workoutLog.styles';
 import {
   formatRelativeDay,
   formatVolume,
@@ -54,12 +55,9 @@ import { ExercisePicker } from '../../src/features/workout/ExercisePicker';
 import { RoutinePicker } from '../../src/features/workout/RoutinePicker';
 import { RestTimerBar, formatClock, useNow, useRestTimer } from '../../src/features/workout/RestTimer';
 import { PrCelebrationModal, type PrCelebrationData } from '../../src/components/progress/PrCelebrationModal';
+import { isTransientApiError } from '../../src/lib/errors';
 import { enqueueOperation } from '../../src/lib/offlineQueue';
 import type { WorkoutSession } from '../../src/types';
-
-function isTransientApiError(err: unknown): boolean {
-  return err instanceof ApiError && (err.status === 0 || err.status === 408 || err.status >= 500);
-}
 
 const loggedReps = (reps: string) => (parseNumberInput(reps) ?? 0) > 0;
 
@@ -268,46 +266,47 @@ export default function LogWorkoutScreen() {
     : false;
 
   // 2. One-time prefill from plan, routineId param, or from the session being edited
-  if (!prefilled && ready && !isWaitingData) {
-    if (params.dayNumber || params.routineId) {
-      const matchDay = params.dayNumber
-        ? planQuery.data?.days?.find((d) => d.day_number === Number(params.dayNumber))
-        : planQuery.data?.days?.find(
-            (d) => d.routine === params.routineId || d.routine_details?.id === params.routineId
-          );
-      if (matchDay) {
-        const rawWp: any = matchDay.workout_payload;
-        const payloadExs = Array.isArray(rawWp) ? rawWp : (Array.isArray(rawWp?.exercises) ? rawWp.exercises : []);
-        const relExs = matchDay.routine_details?.exercises ?? [];
-        const chosenExs = relExs.length > 0 ? relExs : payloadExs;
+  useEffect(() => {
+    if (prefilled || !ready || isWaitingData) return;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      if (params.dayNumber || params.routineId) {
+        const matchDay = params.dayNumber
+          ? planQuery.data?.days?.find((d) => d.day_number === Number(params.dayNumber))
+          : planQuery.data?.days?.find(
+              (d) => d.routine === params.routineId || d.routine_details?.id === params.routineId
+            );
+        if (matchDay) {
+          const rawWp: any = matchDay.workout_payload;
+          const payloadExs = Array.isArray(rawWp) ? rawWp : (Array.isArray(rawWp?.exercises) ? rawWp.exercises : []);
+          const relExs = matchDay.routine_details?.exercises ?? [];
+          const chosenExs = relExs.length > 0 ? relExs : payloadExs;
 
-        if (chosenExs.length > 0 || matchDay.routine_details) {
           setPrefilled(true);
-          setTitle(matchDay.routine_details?.name || rawWp?.name || matchDay.label || 'Workout');
-          setExercises(chosenExs.map(exerciseFromRoutine));
-          setRoutineId(matchDay.routine_details?.id || matchDay.routine || null);
+          if (chosenExs.length > 0 || matchDay.routine_details) {
+            setTitle(matchDay.routine_details?.name || rawWp?.name || matchDay.label || 'Workout');
+            setExercises(chosenExs.map(exerciseFromRoutine));
+            setRoutineId(matchDay.routine_details?.id || matchDay.routine || null);
+          }
+        } else if (routine && (routine.id === params.routineId || planDay?.routine === params.routineId)) {
+          setPrefilled(true);
+          setTitle(routine.name || planDay?.label || 'Workout');
+          setExercises((routine.exercises ?? []).map(exerciseFromRoutine));
+          setRoutineId(routine.id);
         } else {
           setPrefilled(true);
         }
-      } else if (routine && (routine.id === params.routineId || planDay?.routine === params.routineId)) {
+      } else if (usePlan && (routine || (planDay as any)?.workout_payload)) {
         setPrefilled(true);
-        setTitle(routine.name || planDay?.label || 'Workout');
-        setExercises((routine.exercises ?? []).map(exerciseFromRoutine));
-        setRoutineId(routine.id);
-      } else {
-        setPrefilled(true);
-      }
-    } else if (usePlan && (routine || (planDay as any)?.workout_payload)) {
-      setPrefilled(true);
-      const rawWp: any = (planDay as any)?.workout_payload;
-      const payloadExs = Array.isArray(rawWp) ? rawWp : (Array.isArray(rawWp?.exercises) ? rawWp.exercises : []);
-      const relExs = routine?.exercises ?? [];
-      const chosenExs = relExs.length > 0 ? relExs : payloadExs;
-      setTitle(routine?.name || rawWp?.name || planDay?.label || 'Workout');
-      setExercises(chosenExs.map(exerciseFromRoutine));
-      if (planDay?.status !== 'COMPLETED') setRoutineId(planDay?.routine ?? null);
-    } else if (session) {
-      if (editDraftStatus === 'checking') {
+        const rawWp: any = (planDay as any)?.workout_payload;
+        const payloadExs = Array.isArray(rawWp) ? rawWp : (Array.isArray(rawWp?.exercises) ? rawWp.exercises : []);
+        const relExs = routine?.exercises ?? [];
+        const chosenExs = relExs.length > 0 ? relExs : payloadExs;
+        setTitle(routine?.name || rawWp?.name || planDay?.label || 'Workout');
+        setExercises(chosenExs.map(exerciseFromRoutine));
+        if (planDay?.status !== 'COMPLETED') setRoutineId(planDay?.routine ?? null);
+      } else if (session && editDraftStatus === 'checking') {
         const found = loadWorkoutEditDraft(editId!);
         if (found) {
           setPendingEditDraft(found);
@@ -317,10 +316,24 @@ export default function LogWorkoutScreen() {
           applyServerSession(session);
         }
       }
-      // editDraftStatus === 'pending': wait for the recovery prompt's restore/discard choice.
-      // editDraftStatus === 'none' after the first pass: already applied, nothing to do.
-    }
-  }
+    });
+    return () => {
+      active = false;
+    };
+  }, [
+    prefilled,
+    ready,
+    isWaitingData,
+    params.dayNumber,
+    params.routineId,
+    planQuery.data,
+    routine,
+    planDay,
+    usePlan,
+    session,
+    editDraftStatus,
+    editId,
+  ]);
 
   // 3. Autosave new workouts on every change.
   useEffect(() => {
@@ -983,200 +996,3 @@ function LiveClock({ startedAt }: { startedAt: number }) {
     </View>
   );
 }
-
-const useStyles = makeStyles(({ colors }) => ({
-  clockRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.md,
-  },
-  clock: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  liveDotWrap: {
-    width: 14,
-    height: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  liveDotHalo: {
-    position: 'absolute',
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: colors.error,
-  },
-  liveDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.error,
-  },
-  clockText: {
-    fontSize: 28,
-    fontWeight: '900',
-    color: colors.textPrimary,
-    fontVariant: ['tabular-nums'],
-    letterSpacing: -0.5,
-  },
-  clockEdit: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 36,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.full,
-    backgroundColor: colors.surfaceElevated,
-  },
-  clockEditText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.textSecondary,
-  },
-  summary: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.textMuted,
-    textAlign: 'center',
-    marginBottom: spacing.sm,
-  },
-  emptyHint: {
-    fontSize: 13,
-    color: colors.textMuted,
-    textAlign: 'center',
-    marginVertical: spacing.lg,
-  },
-  addExerciseBtn: {
-    marginBottom: spacing.lg,
-  },
-  notes: {
-    minHeight: 70,
-    textAlignVertical: 'top',
-  },
-  notesContainer: {
-    marginBottom: 0,
-  },
-  errorText: {
-    fontSize: 14,
-    color: colors.error,
-  },
-  quickDateRow: {
-    flexDirection: 'row',
-    gap: spacing.xs,
-    marginBottom: spacing.sm,
-  },
-  quickDatePill: {
-    flex: 1,
-    paddingVertical: 7,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  quickDatePillActive: {
-    backgroundColor: colors.primarySurface,
-    borderColor: colors.primaryLight,
-  },
-  quickDateText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: colors.textSecondary,
-  },
-  quickDateTextActive: {
-    color: colors.primaryLight,
-    fontWeight: '800',
-  },
-  quickDateSubtext: {
-    fontSize: 9,
-    fontWeight: '600',
-    color: colors.textMuted,
-    marginTop: 1,
-  },
-  quickDateSubtextActive: {
-    color: colors.primaryLight,
-  },
-  pastDateBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.sm,
-    backgroundColor: 'rgba(217, 119, 6, 0.12)',
-    borderWidth: 1,
-    borderColor: 'rgba(217, 119, 6, 0.3)',
-    marginBottom: spacing.sm,
-  },
-  pastDateBannerText: {
-    fontSize: 12,
-    color: colors.amber,
-    fontWeight: '600',
-  },
-  emptyCard: {
-    padding: spacing.md,
-    gap: spacing.xs,
-    marginVertical: spacing.md,
-  },
-  emptyCardTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  emptyCardDesc: {
-    fontSize: 12,
-    color: colors.textMuted,
-    lineHeight: 17,
-  },
-  emptyCardActions: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.xs,
-  },
-  exerciseActionRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  resumeCard: {
-    padding: spacing.xl,
-    alignItems: 'center',
-    gap: spacing.md,
-    marginTop: spacing.xl,
-    backgroundColor: colors.surface,
-  },
-  resumeIconWrap: {
-    width: 52,
-    height: 52,
-    borderRadius: radius.full,
-    backgroundColor: colors.primarySurface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.xs,
-  },
-  resumeTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: colors.textPrimary,
-    textAlign: 'center',
-  },
-  resumeSubtitle: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    lineHeight: 20,
-    paddingHorizontal: spacing.sm,
-  },
-  resumeBtnCol: {
-    width: '100%',
-    gap: spacing.sm,
-    marginTop: spacing.md,
-  },
-  resumeActionBtn: {
-    width: '100%',
-  },
-}));

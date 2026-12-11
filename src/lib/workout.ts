@@ -1,4 +1,4 @@
-import type { RoutineExercise, WorkoutExercise } from '../shared/types';
+import type { RoutineExercise } from '../shared/types';
 
 
 export interface NormalizedWorkoutDay {
@@ -98,19 +98,6 @@ export function normalizeWorkoutDay(day: NormalizedWorkoutDay): NormalizedWorkou
   };
 }
 
-export interface ResolvedExercise {
-  id: string;
-  exerciseId: string;
-  name: string;
-  muscle: string;
-  targetSets: number;
-  targetReps: string;
-  restSeconds: number;
-  notes?: string;
-  suggestedWeight?: number | null;
-  isSwapped: boolean;
-}
-
 /**
  * Returns the true display name for a routine exercise, respecting per-day swaps.
  * Guarantees that Dashboard, Workouts, Plan, and Logger show the exact same exercise name.
@@ -134,71 +121,4 @@ export function getRoutineExerciseMuscle(ex?: Partial<RoutineExercise> | null): 
 export function getRoutineExerciseId(ex?: Partial<RoutineExercise> | null): string {
   if (!ex) return '';
   return ex.swap?.exercise || ex.exercise || (ex as any).exercise_id || (ex as any).id || '';
-}
-
-/**
- * Resolves a RoutineExercise into a standardized shape for UI presentation.
- */
-export function resolveRoutineExercise(ex: RoutineExercise): ResolvedExercise {
-  const name = getRoutineExerciseDisplayName(ex);
-  const muscle = getRoutineExerciseMuscle(ex);
-  const exerciseId = getRoutineExerciseId(ex);
-  const suggestedWeight = ex.progression?.recommended_weight_kg ?? ex.suggested_weight_kg ?? null;
-
-  return {
-    id: ex.id,
-    exerciseId,
-    name,
-    muscle,
-    targetSets: ex.target_sets || 0,
-    targetReps: ex.target_reps || '',
-    restSeconds: ex.rest_seconds || 90,
-    notes: ex.notes || '',
-    suggestedWeight,
-    isSwapped: Boolean(ex.swap),
-  };
-}
-
-/**
- * Resolves a list of routine exercises in display order.
- */
-export function resolveRoutineExercises(exercises?: RoutineExercise[] | null): ResolvedExercise[] {
-  if (!exercises || !Array.isArray(exercises)) return [];
-  return [...exercises].sort((a, b) => (a.order || 0) - (b.order || 0)).map(resolveRoutineExercise);
-}
-
-/**
- * Summarizes the workout display for any day or routine, ensuring
- * that completed sessions and planned routines have matched counts and names across all screens.
- */
-export function getWorkoutExerciseSummary(params: {
-  routineDetails?: { name?: string; exercises?: RoutineExercise[] } | null;
-  completedSession?: { title?: string; exercises?: WorkoutExercise[] } | null;
-  dayLabel?: string;
-  isCompleted?: boolean;
-}) {
-  const { routineDetails, completedSession, dayLabel, isCompleted } = params;
-
-  if (isCompleted && completedSession) {
-    const exercises = completedSession.exercises || [];
-    const exerciseNames = exercises.map((e) => e.exercise_name).filter(Boolean);
-    const title = completedSession.title || routineDetails?.name || dayLabel || 'Workout';
-    return {
-      title,
-      isCompleted: true,
-      exerciseCount: exercises.length,
-      exerciseNames,
-      totalSets: exercises.reduce((acc, ex) => acc + (ex.sets?.length || 0), 0),
-    };
-  }
-
-  const resolved = resolveRoutineExercises(routineDetails?.exercises);
-  const title = routineDetails?.name || dayLabel || 'Rest Day / Recovery';
-  return {
-    title,
-    isCompleted: Boolean(isCompleted),
-    exerciseCount: resolved.length,
-    exerciseNames: resolved.map((e) => e.name),
-    totalSets: resolved.reduce((acc, ex) => acc + ex.targetSets, 0),
-  };
 }

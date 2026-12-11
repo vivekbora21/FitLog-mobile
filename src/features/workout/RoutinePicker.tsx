@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
 import { View, Text, Modal, ScrollView, StyleSheet, ActivityIndicator, Pressable } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
-import { Dumbbell, Calendar, History, X, ChevronRight, Sparkles, Check } from 'lucide-react-native';
+import { Dumbbell, Calendar, History, X, ChevronRight, Check } from 'lucide-react-native';
 import { api } from '../../api/client';
-import { Card } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
 import { PressableScale } from '../../components/ui/PressableScale';
 import { radius, spacing, makeStyles, useTheme } from '../../theme';
-import { formatDuration, formatRelativeDay, formatVolume } from '../../lib/format';
+import { formatRelativeDay, formatVolume } from '../../lib/format';
 import { haptics } from '../../lib/haptics';
 import type { WorkoutSession } from '../../types';
 

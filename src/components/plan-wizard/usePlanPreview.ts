@@ -1,18 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { api } from '../../api/client';
+import { useDebounced } from '../../hooks/useDebounced';
 import { parseNumberInput } from '../../lib/format';
 import type { PlanPreviewPayload } from '../../types';
 import type { PlanWizardState } from './types';
-
-function useDebounced<T>(value: T, ms: number): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return debounced;
-}
 
 /** Builds the live `/api/plans/preview/` payload from wizard state, or null
  * while required primitive fields aren't filled in yet (not a semantic

@@ -343,7 +343,7 @@ export const useStyles = makeStyles(({ colors }) => ({
   emptyPreviewText: {
     fontSize: 12,
     fontWeight: '500',
-    color: colors.textMuted,
+    color: colors.heroTextSecondary,
     textAlign: 'center',
     lineHeight: 18,
   },

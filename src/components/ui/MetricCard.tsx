@@ -102,7 +102,7 @@ export function MetricCard({
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, shadows }) => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -110,6 +110,7 @@ const useStyles = makeStyles(({ colors }) => ({
     borderColor: colors.border,
     padding: spacing.md,
     flex: 1,
+    ...shadows.elevated,
   },
   header: {
     flexDirection: 'row',

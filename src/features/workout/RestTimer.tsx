@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Text, Vibration, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
-import { Plus, Timer, X } from 'lucide-react-native';
+import { Timer, X } from 'lucide-react-native';
 import { PressableScale } from '../../components/ui';
 import { makeStyles, radius, spacing, useTheme } from '../../theme';
 import { haptics } from '../../lib/haptics';

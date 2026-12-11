@@ -19,27 +19,11 @@ import {
   Alert,
   ActivityIndicator,
   Modal,
-  Dimensions,
   TextInput,
   Switch,
 } from 'react-native';
-import { GestureDetector, Gesture } from 'react-native-gesture-handler';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-} from 'react-native-reanimated';
-import Svg, {
-  Defs,
-  LinearGradient,
-  Stop,
-  Line,
-  Ellipse,
-  Circle,
-} from 'react-native-svg';
 import {
   Camera,
-  ChevronLeft,
-  ChevronRight,
   Lock,
   Trash2,
   X,
@@ -51,16 +35,19 @@ import {
   Scale,
 } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { spacing, useTheme } from '../../theme';
+import { useTheme } from '../../theme';
 import { useStyles } from './ProgressPhotoGallery.styles';
+import {
+  BeforeAfterDualView,
+  BeforeAfterSplitSlider,
+  ComparisonMetricsBanner,
+  PostureSilhouetteGuide,
+} from './ProgressPhotoCompareViews';
 import { Button, PressableScale } from '../ui';
 import { api, extractErrorMessage } from '../../api/client';
 import { toDateKey } from '../../lib/format';
 import { haptics } from '../../lib/haptics';
 import type { ProgressPhoto } from '@fitlog/shared';
-
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-// THUMB_SIZE imported from ./ProgressPhotoGallery.styles
 
 interface DateGroup {
   date: string;
@@ -964,7 +951,7 @@ export function ProgressPhotoGallery({
                     onPress={() => handleDeletePhoto(lightboxPhoto)}
                     style={styles.lightboxDeleteBtn}
                   >
-                    <Trash2 size={16} color="#EF4444" />
+                    <Trash2 size={16} color={colors.error} />
                     <Text style={styles.lightboxDeleteBtnText}>Delete</Text>
                   </PressableScale>
                 </View>
@@ -974,359 +961,6 @@ export function ProgressPhotoGallery({
         </View>
       </Modal>
     </View>
-  );
-}
-
-// ========================================================
-// SUB-COMPONENT: Before & After Split Wipe Reveal Slider
-// ========================================================
-function BeforeAfterSplitSlider({
-  photoA,
-  photoB,
-}: {
-  photoA: ProgressPhoto;
-  photoB: ProgressPhoto;
-}) {
-  const styles = useStyles();
-  const [containerWidth, setContainerWidth] = useState(SCREEN_WIDTH - spacing.xl * 2);
-  const containerHeight = Math.round(containerWidth * 1.33);
-
-  // Position of divider line in pixels
-  const sliderPosition = useSharedValue(containerWidth * 0.5);
-
-  const updatePosition = useCallback((x: number) => {
-    'worklet';
-    const clamped = Math.max(10, Math.min(containerWidth - 10, x));
-    // Reanimated's whole API is built on mutating `.value` imperatively — this is
-    // not a stray mutation bug, just a pattern the React Compiler lint rule can't tell apart from one.
-    // eslint-disable-next-line react-hooks/immutability
-    sliderPosition.value = clamped;
-  }, [containerWidth, sliderPosition]);
-
-  const panGesture = useMemo(() => {
-    return Gesture.Pan()
-      .onBegin((e) => {
-        'worklet';
-        updatePosition(e.x);
-      })
-      .onUpdate((e) => {
-        'worklet';
-        updatePosition(e.x);
-      });
-  }, [updatePosition]);
-
-  const clipOverlayStyle = useAnimatedStyle(() => {
-    return {
-      width: sliderPosition.value,
-      height: '100%',
-      position: 'absolute',
-      left: 0,
-      top: 0,
-      overflow: 'hidden',
-    };
-  });
-
-  const dividerStyle = useAnimatedStyle(() => {
-    return {
-      position: 'absolute',
-      left: sliderPosition.value - 16,
-      top: 0,
-      bottom: 0,
-      width: 32,
-      alignItems: 'center',
-      justifyContent: 'center',
-    };
-  });
-
-  return (
-    <View
-      style={styles.sliderContainer}
-      onLayout={(e) => {
-        const w = e.nativeEvent.layout.width;
-        if (w > 50) {
-          setContainerWidth(w);
-          // eslint-disable-next-line react-hooks/immutability -- see comment above
-          sliderPosition.value = w * 0.5;
-        }
-      }}
-    >
-      <GestureDetector gesture={panGesture}>
-        <View style={[styles.sliderFrame, { height: containerHeight }]}>
-          {/* Base Layer: Photo B (After) */}
-          <Image
-            source={{ uri: photoB.url || '' }}
-            style={[styles.sliderFullImage, { width: containerWidth, height: containerHeight }]}
-            resizeMode="cover"
-          />
-
-          {/* Reveal Layer: Photo A (Before) clipped to sliderPosition */}
-          <Animated.View style={clipOverlayStyle}>
-            <Image
-              source={{ uri: photoA.url || '' }}
-              style={[
-                styles.sliderFullImage,
-                { width: containerWidth, height: containerHeight },
-              ]}
-              resizeMode="cover"
-            />
-          </Animated.View>
-
-          {/* Draggable Divider Bar */}
-          <Animated.View style={dividerStyle}>
-            <View style={styles.dividerVerticalLine} />
-            <View style={styles.dividerPill}>
-              <ChevronLeft size={12} color="#FFFFFF" />
-              <ChevronRight size={12} color="#FFFFFF" />
-            </View>
-          </Animated.View>
-
-          {/* Corner Tags */}
-          <View style={styles.sliderTagLeft}>
-            <Text style={styles.sliderTagTitle}>BEFORE</Text>
-            <Text style={styles.sliderTagSub}>
-              {photoA.date} {photoA.weight_kg ? `· ${photoA.weight_kg}kg` : ''}
-            </Text>
-          </View>
-
-          <View style={styles.sliderTagRight}>
-            <Text style={styles.sliderTagTitle}>AFTER</Text>
-            <Text style={styles.sliderTagSub}>
-              {photoB.date} {photoB.weight_kg ? `· ${photoB.weight_kg}kg` : ''}
-            </Text>
-          </View>
-        </View>
-      </GestureDetector>
-      <Text style={styles.sliderHint}>Drag slider left and right to reveal transformation</Text>
-    </View>
-  );
-}
-
-// ========================================================
-// SUB-COMPONENT: Before & After Dual Side-by-Side View
-// ========================================================
-function BeforeAfterDualView({
-  photoA,
-  photoB,
-}: {
-  photoA: ProgressPhoto;
-  photoB: ProgressPhoto;
-}) {
-  const styles = useStyles();
-
-  return (
-    <View style={styles.dualViewRow}>
-      <View style={styles.dualPanel}>
-        <Image
-          source={{ uri: photoA.url || '' }}
-          style={styles.dualImage}
-          resizeMode="cover"
-        />
-        <View style={styles.dualBadge}>
-          <Text style={styles.dualBadgeTitle}>BEFORE</Text>
-          <Text style={styles.dualBadgeSub}>{photoA.date}</Text>
-          {photoA.weight_kg ? (
-            <Text style={styles.dualBadgeWeight}>{photoA.weight_kg} kg</Text>
-          ) : null}
-        </View>
-      </View>
-
-      <View style={styles.dualPanel}>
-        <Image
-          source={{ uri: photoB.url || '' }}
-          style={styles.dualImage}
-          resizeMode="cover"
-        />
-        <View style={[styles.dualBadge, styles.dualBadgeAfter]}>
-          <Text style={styles.dualBadgeTitle}>AFTER</Text>
-          <Text style={styles.dualBadgeSub}>{photoB.date}</Text>
-          {photoB.weight_kg ? (
-            <Text style={styles.dualBadgeWeight}>{photoB.weight_kg} kg</Text>
-          ) : null}
-        </View>
-      </View>
-    </View>
-  );
-}
-
-// ========================================================
-// SUB-COMPONENT: Comparison Metrics Banner
-// ========================================================
-function ComparisonMetricsBanner({
-  photoA,
-  photoB,
-}: {
-  photoA: ProgressPhoto;
-  photoB: ProgressPhoto;
-}) {
-  const styles = useStyles();
-  const dA = new Date(photoA.date).getTime();
-  const dB = new Date(photoB.date).getTime();
-  const daysDiff = Math.abs(Math.round((dB - dA) / (1000 * 60 * 60 * 24)));
-
-  const weightDelta =
-    photoA.weight_kg && photoB.weight_kg
-      ? Number((photoB.weight_kg - photoA.weight_kg).toFixed(1))
-      : null;
-
-  return (
-    <View style={styles.metricsBanner}>
-      <View style={styles.metricItem}>
-        <Text style={styles.metricLabel}>TIMEFRAME</Text>
-        <Text style={styles.metricValue}>
-          {daysDiff} {daysDiff === 1 ? 'day' : 'days'} apart
-        </Text>
-      </View>
-
-      <View style={styles.metricDivider} />
-
-      <View style={styles.metricItem}>
-        <Text style={styles.metricLabel}>NET WEIGHT CHANGE</Text>
-        <Text
-          style={[
-            styles.metricValue,
-            weightDelta != null && weightDelta < 0
-              ? styles.textGreen
-              : weightDelta != null && weightDelta > 0
-              ? styles.textAmber
-              : null,
-          ]}
-        >
-          {weightDelta != null
-            ? `${weightDelta > 0 ? '+' : ''}${weightDelta} kg`
-            : 'Unrecorded'}
-        </Text>
-      </View>
-    </View>
-  );
-}
-
-// ========================================================
-// SUB-COMPONENT: Camera Silhouette Posture Guide Wireframe
-// ========================================================
-function PostureSilhouetteGuide({ angle }: { angle: string }) {
-  const isSide = angle === 'SIDE_LEFT' || angle === 'SIDE_RIGHT';
-  return (
-    <Svg width="100%" height="100%" viewBox="0 0 300 400">
-      <Defs>
-        <LinearGradient id="guideGlow" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#06B6D4" stopOpacity="0.85" />
-          <Stop offset="100" stopColor="#06B6D4" stopOpacity="0.25" />
-        </LinearGradient>
-      </Defs>
-
-      {/* Central Plumb Line (Vertical symmetry axis) */}
-      <Line
-        x1="150"
-        y1="20"
-        x2="150"
-        y2="380"
-        stroke="#06B6D4"
-        strokeWidth="1.2"
-        strokeDasharray="4 4"
-        opacity="0.65"
-      />
-
-      {/* Head Level Guide Oval */}
-      <Ellipse
-        cx="150"
-        cy="65"
-        rx={isSide ? 28 : 24}
-        ry="32"
-        fill="none"
-        stroke="#06B6D4"
-        strokeWidth="1.8"
-        strokeDasharray="6 3"
-        opacity="0.8"
-      />
-
-      {/* Eye Line & Chin Marker */}
-      <Line
-        x1="135"
-        y1="60"
-        x2="165"
-        y2="60"
-        stroke="#06B6D4"
-        strokeWidth="1.5"
-        opacity="0.75"
-      />
-      <Line
-        x1="142"
-        y1="90"
-        x2="158"
-        y2="90"
-        stroke="#06B6D4"
-        strokeWidth="1.5"
-        opacity="0.75"
-      />
-
-      {/* Shoulder Alignment Line */}
-      <Line
-        x1={isSide ? 120 : 80}
-        y1="115"
-        x2={isSide ? 180 : 220}
-        y2="115"
-        stroke="#06B6D4"
-        strokeWidth="2"
-        opacity="0.85"
-      />
-
-      {/* Chest Level */}
-      <Line
-        x1={isSide ? 125 : 100}
-        y1="155"
-        x2={isSide ? 175 : 200}
-        y2="155"
-        stroke="#06B6D4"
-        strokeWidth="1.2"
-        strokeDasharray="3 3"
-        opacity="0.6"
-      />
-
-      {/* Waist / Belt Alignment Line */}
-      <Line
-        x1={isSide ? 130 : 105}
-        y1="205"
-        x2={isSide ? 170 : 195}
-        y2="205"
-        stroke="#06B6D4"
-        strokeWidth="1.6"
-        strokeDasharray="5 3"
-        opacity="0.8"
-      />
-
-      {/* Hip / Pelvis Line */}
-      <Line
-        x1={isSide ? 125 : 95}
-        y1="245"
-        x2={isSide ? 175 : 205}
-        y2="245"
-        stroke="#06B6D4"
-        strokeWidth="1.6"
-        opacity="0.7"
-      />
-
-      {/* Knees Guide */}
-      <Line
-        x1={isSide ? 135 : 110}
-        y1="315"
-        x2={isSide ? 165 : 190}
-        y2="315"
-        stroke="#06B6D4"
-        strokeWidth="1.2"
-        strokeDasharray="4 4"
-        opacity="0.6"
-      />
-
-      {/* Feet Stance Markers */}
-      {!isSide ? (
-        <>
-          <Circle cx="120" cy="375" r="7" stroke="#06B6D4" strokeWidth="1.8" fill="none" opacity="0.8" />
-          <Circle cx="180" cy="375" r="7" stroke="#06B6D4" strokeWidth="1.8" fill="none" opacity="0.8" />
-        </>
-      ) : (
-        <Circle cx="150" cy="375" r="9" stroke="#06B6D4" strokeWidth="1.8" fill="none" opacity="0.8" />
-      )}
-    </Svg>
   );
 }
 

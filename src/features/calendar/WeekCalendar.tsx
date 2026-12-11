@@ -1,10 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text } from 'react-native';
 import { Check, ChevronLeft, ChevronRight, Moon, SkipForward } from 'lucide-react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { SlideInLeft, SlideInRight, runOnJS } from 'react-native-reanimated';
-import { PressableScale } from './PressableScale';
-import { Card } from './Card';
+import { Card, PressableScale } from '../../components/ui';
 import { radius, spacing, makeStyles, useTheme } from '../../theme';
 import { parseDateKey, toDateKey } from '../../lib/format';
 import { haptics } from '../../lib/haptics';
@@ -80,11 +79,14 @@ export function WeekCalendar({
 
   // Keep every calendar instance on the same week. Moving one week shifts the
   // shared selected date by seven days, preserving the selected weekday.
-  const shiftSharedWeek = (amount: number) => {
-    const next = parseDateKey(activeDate);
-    next.setDate(next.getDate() + amount * 7);
-    setSharedDate(toDateKey(next));
-  };
+  const shiftSharedWeek = useCallback(
+    (amount: number) => {
+      const next = parseDateKey(activeDate);
+      next.setDate(next.getDate() + amount * 7);
+      setSharedDate(toDateKey(next));
+    },
+    [activeDate, setSharedDate],
+  );
 
   const weekRangeLabel = useMemo(() => {
     if (weekOffset === 0) return title;
@@ -121,17 +123,17 @@ export function WeekCalendar({
     }, 0);
   }, [calendarDays, heatmap, weekDays, workoutsThisWeek]);
 
-  const handlePrevWeek = () => {
+  const handlePrevWeek = useCallback(() => {
     haptics.selection();
     setSwipeDirection(-1);
     shiftSharedWeek(-1);
-  };
+  }, [shiftSharedWeek]);
 
-  const handleNextWeek = () => {
+  const handleNextWeek = useCallback(() => {
     haptics.selection();
     setSwipeDirection(1);
     shiftSharedWeek(1);
-  };
+  }, [shiftSharedWeek]);
 
   const swipeGesture = useMemo(
     () =>
@@ -145,7 +147,7 @@ export function WeekCalendar({
             runOnJS(handlePrevWeek)();
           }
         }),
-    []
+    [handleNextWeek, handlePrevWeek],
   );
 
   const handleDayPress = (key: string) => {

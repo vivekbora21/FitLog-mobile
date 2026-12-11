@@ -3,8 +3,8 @@
 
 export const lightColors = {
   // Light slate backgrounds & surfaces
-  background: '#F6F8FA',
-  canvas: '#EEF2F6',
+  background: '#F1F5F9',
+  canvas: '#E2E8F0',
   surface: '#FFFFFF',
   surfaceElevated: '#F8FAFC',
   surfaceCardElevated: '#FFFFFF',
@@ -13,9 +13,9 @@ export const lightColors = {
   tabBar: 'rgba(255, 255, 255, 0.97)',
 
   // Borders
-  border: '#E2E8F0',
-  borderSubtle: '#E2E8F0',
-  borderBright: '#CBD5E1',
+  border: '#CBD5E1',
+  borderSubtle: '#CBD5E1',
+  borderBright: '#94A3B8',
   borderGlow: 'rgba(15, 118, 110, 0.35)',
 
   // Primary Accent - FitLog Athletic Emerald / Teal
@@ -57,50 +57,73 @@ export const lightColors = {
   error: '#EF4444',
   errorBackground: 'rgba(239, 68, 68, 0.12)',
   errorBorder: 'rgba(239, 68, 68, 0.3)',
+
+  // Dark Obsidian Hero Cards (always dark scrim regardless of light/dark chrome)
+  heroSurface: '#132035',
+  heroBorder: 'rgba(52, 211, 153, 0.42)',
+  heroScrim: 'rgba(15, 25, 42, 0.24)',
+  heroShadow: '#0F766E',
+  heroTextPrimary: '#F8FAFC',
+  heroTextSecondary: '#CBD5E1',
+  heroEmerald: '#34D399',
+  heroCyan: '#38BDF8',
+  heroAmber: '#FBBF24',
+  heroDanger: '#FB7185',
 };
 
 export const darkColors: typeof lightColors = {
   ...lightColors,
-  // Dark slate backgrounds & surfaces
-  background: '#080B11',
-  canvas: '#0B0F19',
-  surface: '#111827',
-  surfaceElevated: '#1E293B',
-  surfaceCardElevated: '#1E293B',
-  surfaceHover: '#283548',
-  surfaceHighlighted: '#0F2423',
-  tabBar: 'rgba(17, 24, 39, 0.97)',
+  // Dark slate backgrounds & surfaces (layered so cards, elevated tiles, and borders remain crisp on mobile)
+  background: '#0D131E',
+  canvas: '#141C2B',
+  surface: '#182234',
+  surfaceElevated: '#28364F',
+  surfaceCardElevated: '#1F2B40',
+  surfaceHover: '#334463',
+  surfaceHighlighted: '#13302F',
+  tabBar: 'rgba(24, 34, 52, 0.96)',
 
-  border: '#1F2937',
-  borderSubtle: '#334155',
-  borderBright: '#475569',
-  borderGlow: 'rgba(15, 118, 110, 0.4)',
+  border: '#2F3E57',
+  borderSubtle: '#3D4F6E',
+  borderBright: '#546A8F',
+  borderGlow: 'rgba(52, 211, 153, 0.50)',
 
   primary: '#10B981',
   primaryHover: '#34D399',
   primaryLight: '#34D399',
-  primarySurface: 'rgba(16, 185, 129, 0.14)',
-  tealTint: 'rgba(16, 185, 129, 0.20)',
+  primaryGlow: 'rgba(16, 185, 129, 0.20)',
+  primarySurface: 'rgba(16, 185, 129, 0.18)',
+  tealTint: 'rgba(16, 185, 129, 0.22)',
 
-  // Dark-mode Functional & Nutrition Semantic Palette (matches Web dark globals.css)
+  // Dark-mode Functional & Nutrition Semantic Palette
   cyan: '#38BDF8',
-  cyanGlow: 'rgba(56, 189, 248, 0.16)',
-  violet: '#A78BFA',
+  cyanGlow: 'rgba(56, 189, 248, 0.18)',
+  violet: '#C4B5FD',
   amber: '#FBBF24',
-  amberGlow: 'rgba(251, 191, 36, 0.16)',
+  amberGlow: 'rgba(251, 191, 36, 0.18)',
   rose: '#FB7185',
-  roseGlow: 'rgba(251, 113, 133, 0.16)',
+  roseGlow: 'rgba(251, 113, 133, 0.18)',
+  blue: '#60A5FA',
   calories: '#FB923C',
   protein: '#38BDF8',
   carbs: '#FBBF24',
-  fat: '#A78BFA',
+  fat: '#C4B5FD',
 
-  track: 'rgba(148, 163, 184, 0.16)',
+  track: 'rgba(148, 163, 184, 0.24)',
 
   textPrimary: '#F8FAFC',
-  textSecondary: '#94A3B8',
-  textMuted: '#64748B',
-  textInverse: '#080B11',
+  textSecondary: '#CBD5E1',
+  textMuted: '#94A3B8',
+  textInverse: '#0D131E',
+
+  // Statuses
+  success: '#34D399',
+  warning: '#FBBF24',
+  error: '#F87171',
+  errorBackground: 'rgba(248, 113, 113, 0.16)',
+  errorBorder: 'rgba(248, 113, 113, 0.40)',
+
+  heroBorder: 'rgba(52, 211, 153, 0.52)',
 };
 
 export type Palette = typeof lightColors;
@@ -109,17 +132,17 @@ export function shadowsFor(isDark: boolean) {
   return {
     card: {
       shadowColor: isDark ? '#000000' : '#0F172A',
-      shadowOffset: { width: 0, height: 10 },
-      shadowOpacity: isDark ? 0.35 : 0.05,
-      shadowRadius: 20,
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: isDark ? 0.36 : 0.08,
+      shadowRadius: 16,
       elevation: 4,
     },
     elevated: {
       shadowColor: isDark ? '#000000' : '#0F172A',
       shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: isDark ? 0.25 : 0.04,
+      shadowOpacity: isDark ? 0.26 : 0.06,
       shadowRadius: 10,
-      elevation: 2,
+      elevation: 3,
     },
     glow: {
       shadowColor: '#10B981',
@@ -155,13 +178,6 @@ export const motion = {
   fast: 150,
   normal: 250,
   slow: 420,
-};
-
-export const breakpoints = {
-  compact: 360,
-  phone: 430,
-  tablet: 768,
-  desktop: 1024,
 };
 
 export const typography = {

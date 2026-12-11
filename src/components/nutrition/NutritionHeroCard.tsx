@@ -1,7 +1,6 @@
 import React from 'react';
 import { View, Text, ViewStyle } from 'react-native';
-import { Image } from 'expo-image';
-import { Badge, ArcGauge } from '../ui';
+import { ArcGauge, HeroBanner } from '../ui';
 import { radius, spacing, makeStyles, useTheme } from '../../theme';
 
 export interface NutritionHeroStatItem {
@@ -81,54 +80,48 @@ export function NutritionHeroCard({
   const { colors } = useTheme();
   const styles = useStyles();
 
-  // Determine status pill colors based on tone
+  // Always use hero-safe bright tones because HeroBanner is always dark obsidian.
   const getToneColors = (tone: 'emerald' | 'cyan' | 'amber' | 'slate' | 'rose') => {
     switch (tone) {
       case 'emerald':
         return {
-          bg: colors.primarySurface,
-          border: colors.borderGlow,
-          text: colors.primaryLight,
+          bg: 'rgba(52, 211, 153, 0.18)',
+          border: 'rgba(52, 211, 153, 0.42)',
+          text: colors.heroEmerald,
         };
       case 'cyan':
         return {
-          bg: `${colors.cyan}14`,
-          border: `${colors.cyan}35`,
-          text: colors.cyan,
+          bg: 'rgba(56, 189, 248, 0.18)',
+          border: 'rgba(56, 189, 248, 0.42)',
+          text: colors.heroCyan,
         };
       case 'amber':
         return {
-          bg: `${colors.amber}16`,
-          border: `${colors.amber}40`,
-          text: colors.amber,
+          bg: 'rgba(251, 191, 36, 0.18)',
+          border: 'rgba(251, 191, 36, 0.42)',
+          text: colors.heroAmber,
         };
       case 'rose':
         return {
-          bg: `${colors.rose}16`,
-          border: `${colors.rose}40`,
-          text: colors.rose,
+          bg: 'rgba(251, 113, 133, 0.18)',
+          border: 'rgba(251, 113, 133, 0.42)',
+          text: colors.heroDanger,
         };
       case 'slate':
       default:
         return {
-          bg: colors.surfaceHover,
-          border: colors.borderSubtle,
-          text: colors.textMuted,
+          bg: 'rgba(255, 255, 255, 0.12)',
+          border: 'rgba(255, 255, 255, 0.22)',
+          text: colors.heroTextSecondary,
         };
     }
   };
 
   const statusColors = getToneColors(statusBadgeTone);
+  const headerBadgeColors = getToneColors(headerBadgeTone);
 
   return (
-    <View style={[styles.card, style]}>
-      <Image
-        source={require('../../../assets/mobile-card-wave.jpg')}
-        style={styles.heroWaveBg}
-        contentFit="cover"
-      />
-      <View style={styles.heroScrim} />
-      <View style={styles.cardInner}>
+    <HeroBanner style={[styles.card, style]} contentStyle={styles.cardInner}>
         {/* 1. Optional Header */}
         {(headerTitle || headerBadgeLabel) && (
           <View style={styles.header}>
@@ -140,7 +133,19 @@ export function NutritionHeroCard({
               </View>
             </View>
             {headerBadgeLabel && (
-              <Badge label={headerBadgeLabel} tone={headerBadgeTone} />
+              <View
+                style={[
+                  styles.headerBadgePill,
+                  {
+                    backgroundColor: headerBadgeColors.bg,
+                    borderColor: headerBadgeColors.border,
+                  },
+                ]}
+              >
+                <Text style={[styles.headerBadgeText, { color: headerBadgeColors.text }]} numberOfLines={1}>
+                  {headerBadgeLabel}
+                </Text>
+              </View>
             )}
           </View>
         )}
@@ -152,9 +157,9 @@ export function NutritionHeroCard({
             size={gaugeSize}
             strokeWidth={13}
             arcAngle={220}
-            color={gaugeColor}
-            gradientTo={gaugeGradient}
-            trackColor="rgba(255, 255, 255, 0.14)"
+            color={gaugeColor ?? colors.heroEmerald}
+            gradientTo={gaugeGradient ?? colors.heroCyan}
+            trackColor="rgba(255, 255, 255, 0.16)"
             delay={150}
           >
             <View style={styles.gaugeCenter}>
@@ -264,41 +269,13 @@ export function NutritionHeroCard({
 
         {/* 4. Optional Extra Content */}
         {children}
-      </View>
-    </View>
+    </HeroBanner>
   );
 }
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles(({ colors }) => ({
   card: {
-    position: 'relative',
-    borderRadius: 22,
-    overflow: 'hidden',
-    backgroundColor: '#0F172A',
-    borderWidth: 1,
-    borderColor: 'rgba(52, 211, 153, 0.3)',
     marginBottom: spacing.md,
-    shadowColor: '#0F766E',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.2,
-    shadowRadius: 20,
-    elevation: 5,
-  },
-  heroWaveBg: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    opacity: 0.65,
-  },
-  heroScrim: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(11, 17, 32, 0.42)',
   },
   cardInner: {
     paddingVertical: spacing.lg,
@@ -331,13 +308,25 @@ const useStyles = makeStyles(() => ({
   headerTitle: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: colors.heroTextPrimary,
   },
   headerSubtitle: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#94A3B8',
+    color: colors.heroTextSecondary,
     marginTop: 1,
+  },
+  headerBadgePill: {
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm + 2,
+    borderRadius: radius.full,
+    borderWidth: 1,
+  },
+  headerBadgeText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
   },
   gaugeContainer: {
     alignItems: 'center',
@@ -360,7 +349,7 @@ const useStyles = makeStyles(() => ({
   primaryValue: {
     fontSize: 36,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: colors.heroTextPrimary,
     lineHeight: 42,
     letterSpacing: -0.5,
     textAlign: 'center',
@@ -369,7 +358,7 @@ const useStyles = makeStyles(() => ({
   primaryLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#CBD5E1',
+    color: colors.heroTextSecondary,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
     marginTop: 1,
@@ -397,14 +386,14 @@ const useStyles = makeStyles(() => ({
     marginTop: spacing.lg,
     paddingTop: spacing.md,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.1)',
+    borderTopColor: 'rgba(255, 255, 255, 0.14)',
   },
   statCard: {
     flex: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: 'rgba(255, 255, 255, 0.10)',
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: 'rgba(255, 255, 255, 0.16)',
     paddingVertical: spacing.sm + 2,
     paddingHorizontal: spacing.xs + 2,
     alignItems: 'center',
@@ -426,7 +415,7 @@ const useStyles = makeStyles(() => ({
   statCardLabel: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: colors.heroTextSecondary,
     textTransform: 'uppercase',
     letterSpacing: 0.4,
   },
@@ -438,13 +427,13 @@ const useStyles = makeStyles(() => ({
   statCardValue: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: colors.heroTextPrimary,
     fontVariant: ['tabular-nums'],
   },
   statCardUnit: {
     fontSize: 10,
     fontWeight: '600',
-    color: '#94A3B8',
+    color: colors.heroTextSecondary,
   },
   statPillTag: {
     marginTop: 4,

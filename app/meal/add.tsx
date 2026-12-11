@@ -1,31 +1,22 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, Alert, ActivityIndicator, type StyleProp, type TextStyle } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { View, Text, Alert, ActivityIndicator } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import Animated, {
-  FadeInDown,
-  LinearTransition,
-  useAnimatedStyle,
-  useSharedValue,
-  withSequence,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
 import { Search, Check, Minus, Plus, PencilLine, History, Zap, RotateCcw, BookMarked } from 'lucide-react-native';
-import { api, ApiError, extractErrorMessage, type MealType } from '../../src/api/client';
-import { Button, ChipGroup, Input, PressableScale, SheetScreen, useToast } from '../../src/components/ui';
-import { radius, spacing, makeStyles, useTheme } from '../../src/theme';
+import { api, extractErrorMessage, type MealType } from '../../src/api/client';
+import { BumpText, Button, ChipGroup, Input, PressableScale, SheetScreen, useToast } from '../../src/components/ui';
+import { useTheme } from '../../src/theme';
+import { useStyles } from '../../src/components/nutrition/mealAdd.styles';
 import { formatNumber } from '../../src/types';
 import { formatDayLabel, isValidDateKey, parseNumberInput, toDateKey } from '../../src/lib/format';
+import { isTransientApiError } from '../../src/lib/errors';
+import { useDebounced } from '../../src/hooks/useDebounced';
 import { invalidateTrackingData } from '../../src/lib/queries';
 import { haptics } from '../../src/lib/haptics';
 import { createIdempotencyKey } from '../../src/lib/id';
 import { enqueueOperation } from '../../src/lib/offlineQueue';
 import { MealTemplateSheet } from '../../src/components/nutrition/MealTemplateSheet';
-
-function isTransientApiError(err: unknown): boolean {
-  return err instanceof ApiError && (err.status === 0 || err.status === 408 || err.status >= 500);
-}
 
 const MEAL_TYPES: { value: MealType; label: string }[] = [
   { value: 'BREAKFAST', label: 'Breakfast' },
@@ -35,27 +26,6 @@ const MEAL_TYPES: { value: MealType; label: string }[] = [
 ];
 
 const CALORIE_PRESETS = [100, 250, 500, 750, 1000];
-
-function BumpText({ value, style }: { value: string | number; style?: StyleProp<TextStyle> }) {
-  const scale = useSharedValue(1);
-
-  useEffect(() => {
-    scale.value = withSequence(
-      withTiming(1.28, { duration: 80 }),
-      withSpring(1, { damping: 10, stiffness: 220 })
-    );
-  }, [value, scale]);
-
-  const animStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
-
-  return (
-    <Animated.View style={animStyle}>
-      <Text style={style}>{value}</Text>
-    </Animated.View>
-  );
-}
 
 /** Per-serving macros for whatever the user picked, from search or recents. */
 interface PickedFood {
@@ -77,15 +47,6 @@ function defaultMealType(): MealType {
   return 'SNACK';
 }
 
-function useDebounced<T>(value: T, ms: number): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return debounced;
-}
-
 export default function AddMealScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -102,7 +63,6 @@ export default function AddMealScreen() {
     initialMode as 'search' | 'quick' | 'custom'
   );
   const [templateSheetOpen, setTemplateSheetOpen] = useState(false);
-  const [templateLogging, setTemplateLogging] = useState(false);
   const [search, setSearch] = useState('');
   const [picked, setPicked] = useState<PickedFood | null>(null);
   const [servings, setServings] = useState(1);
@@ -303,7 +263,6 @@ export default function AddMealScreen() {
   };
 
   const handleTemplateApply = async (items: TemplateItem[]) => {
-    setTemplateLogging(true);
     try {
       const failed = await applyTemplateItems(items);
       await invalidateTrackingData(queryClient);
@@ -324,7 +283,6 @@ export default function AddMealScreen() {
           {
             text: 'Retry the rest',
             onPress: async () => {
-              setTemplateLogging(true);
               try {
                 const stillFailed = await applyTemplateItems(failed);
                 await invalidateTrackingData(queryClient);
@@ -335,15 +293,15 @@ export default function AddMealScreen() {
                   haptics.error();
                   Alert.alert('Still having trouble', `${stillFailed.map((f) => f.name).join(', ')} still didn't save. Check your connection and try again from the template.`);
                 }
-              } finally {
-                setTemplateLogging(false);
+              } catch {
+                // handled via failed results
               }
             },
           },
         ]
       );
-    } finally {
-      setTemplateLogging(false);
+    } catch {
+      // handled per-item
     }
   };
 
@@ -693,262 +651,3 @@ function SegmentButton({
     </PressableScale>
   );
 }
-
-const useStyles = makeStyles(({ colors }) => ({
-  segment: {
-    flexDirection: 'row',
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 4,
-    gap: 4,
-    marginBottom: spacing.lg,
-  },
-  segmentBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    minHeight: 40,
-    borderRadius: radius.sm,
-  },
-  segmentBtnActive: {
-    backgroundColor: colors.primarySurface,
-  },
-  segmentText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.textSecondary,
-  },
-  segmentTextActive: {
-    color: colors.primaryLight,
-  },
-  searchInput: {
-    marginBottom: spacing.md,
-  },
-  quickContainer: {
-    gap: spacing.sm,
-  },
-  quickCalorieCard: {
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.borderGlow,
-    padding: spacing.md,
-    marginBottom: spacing.xs,
-  },
-  quickLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.textMuted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    marginBottom: 4,
-  },
-  quickInputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  quickCalInput: {
-    flex: 1,
-    marginBottom: 0,
-  },
-  quickCalUnit: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: colors.primaryLight,
-  },
-  presetChipsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginTop: 4,
-  },
-  presetChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: radius.full,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-  },
-  presetChipText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: colors.primaryLight,
-  },
-  presetClearChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: 'rgba(239, 68, 68, 0.08)',
-    borderColor: 'rgba(239, 68, 68, 0.25)',
-  },
-  presetClearText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: colors.textSecondary,
-  },
-  quickField: {
-    marginBottom: spacing.xs,
-  },
-  quickMacroHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: spacing.xs,
-    marginBottom: 4,
-  },
-  quickMacroTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.textMuted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  macroCalcBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: radius.sm,
-    backgroundColor: colors.primarySurface,
-  },
-  macroCalcText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: colors.primaryLight,
-  },
-  servingsCard: {
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.borderGlow,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-  },
-  servingsTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  servingsSub: {
-    fontSize: 12,
-    color: colors.textSecondary,
-    marginTop: 2,
-  },
-  servingsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.lg,
-    marginVertical: spacing.md,
-  },
-  servingBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.full,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  disabled: {
-    opacity: 0.4,
-  },
-  servingValueBox: {
-    alignItems: 'center',
-    minWidth: 72,
-  },
-  servingValue: {
-    fontSize: 26,
-    fontWeight: '900',
-    color: colors.textPrimary,
-  },
-  servingUnit: {
-    fontSize: 11,
-    color: colors.textMuted,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-  },
-  macroLine: {
-    fontSize: 13,
-    color: colors.primaryLight,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  listHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: spacing.sm,
-  },
-  listHeaderText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.textMuted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-  },
-  emptyText: {
-    fontSize: 13,
-    color: colors.textSecondary,
-    lineHeight: 19,
-  },
-  list: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
-  },
-  foodRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    minHeight: 56,
-  },
-  foodRowBorder: {
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  foodRowSelected: {
-    backgroundColor: colors.primarySurface,
-  },
-  foodInfo: {
-    flex: 1,
-  },
-  foodName: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  foodMeta: {
-    fontSize: 12,
-    color: colors.textMuted,
-    marginTop: 2,
-  },
-  foodKcal: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: colors.primaryLight,
-  },
-  macroInputs: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  macroInput: {
-    flex: 1,
-  },
-  errorText: {
-    color: colors.error,
-    fontSize: 13,
-    fontWeight: '600',
-    marginTop: 4,
-  },
-}));

@@ -278,13 +278,7 @@ export default function OnboardingScreen() {
     },
     onSuccess: async () => {
       haptics.success();
-      await Promise.all([
-        invalidateTrackingData(queryClient),
-        queryClient.invalidateQueries({ queryKey: ['weights'] }),
-        queryClient.invalidateQueries({ queryKey: ['workoutPlan'] }),
-        queryClient.invalidateQueries({ queryKey: ['todaysWorkout'] }),
-        queryClient.invalidateQueries({ queryKey: ['dashboardStats'] }),
-      ]);
+      await invalidateTrackingData(queryClient);
       router.replace('/(tabs)');
     },
     onError: (err) => {

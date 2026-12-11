@@ -13,18 +13,13 @@ import {
   X,
   RotateCcw,
   ChevronRight,
-  Flame,
   Plus,
   CalendarDays,
 } from 'lucide-react-native';
 import { api, extractErrorMessage, type CalendarDayInfo, type DayStatus } from '../../api/client';
-import { Badge } from './Badge';
-import { Button } from './Button';
-import { Card } from './Card';
-import { PressableScale } from './PressableScale';
-import { useToast } from './Toast';
+import { Button, Card, PressableScale, useToast } from '../../components/ui';
 import { radius, spacing, makeStyles, useTheme } from '../../theme';
-import { formatDayLabel, formatDuration, formatVolume, parseDateKey, toDateKey } from '../../lib/format';
+import { formatDayLabel, formatVolume, parseDateKey, toDateKey } from '../../lib/format';
 import { invalidateTrackingData } from '../../lib/queries';
 import { haptics } from '../../lib/haptics';
 
@@ -388,6 +383,8 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: colors.surface,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
+    borderTopWidth: 1,
+    borderColor: colors.borderSubtle,
     maxHeight: '85%',
     paddingBottom: spacing.xl,
   },

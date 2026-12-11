@@ -56,22 +56,6 @@ export const useStyles = makeStyles(({ colors, shadows }) => ({
   sectionWrap: {
     gap: spacing.lg,
   },
-  // Obsidian-Emerald Weight Command Card
-  heroBanner: {
-    borderRadius: radius.xl,
-    overflow: 'hidden',
-    backgroundColor: '#090D16',
-    borderWidth: 1,
-    borderColor: 'rgba(52, 211, 153, 0.28)',
-    ...shadows.elevated,
-  },
-  heroBgImage: {
-    opacity: 0.45,
-  },
-  heroScrim: {
-    ...({ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 } as const),
-    backgroundColor: 'rgba(9, 13, 22, 0.78)',
-  },
   heroInner: {
     paddingVertical: spacing.lg,
     paddingHorizontal: spacing.lg,
@@ -168,9 +152,9 @@ export const useStyles = makeStyles(({ colors, shadows }) => ({
   },
   heroQuickStatTile: {
     flex: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: 'rgba(255, 255, 255, 0.10)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: 'rgba(255, 255, 255, 0.15)',
     borderRadius: radius.md,
     paddingVertical: 8,
     paddingHorizontal: 10,
@@ -249,6 +233,7 @@ export const useStyles = makeStyles(({ colors, shadows }) => ({
     alignItems: 'flex-start',
     justifyContent: 'center',
     minHeight: 80,
+    ...shadows.elevated,
   },
   kpiCardEmerald: {
     borderTopColor: colors.primaryLight,
@@ -754,20 +739,6 @@ export const useStyles = makeStyles(({ colors, shadows }) => ({
   },
   historyDeleteBtn: {
     padding: spacing.xs,
-  },
-  swipeDelete: {
-    width: 96,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
-    backgroundColor: colors.error,
-    borderRadius: radius.md,
-    marginVertical: 4,
-  },
-  swipeDeleteText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#FFFFFF',
   },
   searchBar: {
     flexDirection: 'row',

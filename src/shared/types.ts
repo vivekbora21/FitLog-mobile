@@ -11,6 +11,9 @@ export interface UserProfile {
   bio: string;
 }
 
+export type GymMembershipStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'INACTIVE' | 'REMOVED';
+export type GymMembershipJoinMethod = 'SELF_JOIN' | 'INVITATION' | 'JOIN_REQUEST' | 'ADMIN_ASSIGNMENT';
+
 export interface GymMembership {
   id: string;
   user?: User;
@@ -18,8 +21,16 @@ export interface GymMembership {
   gym_id?: string;
   gym_name?: string;
   gym_slug?: string;
+  branch?: string | null;
+  branch_name?: string | null;
   role: 'OWNER' | 'TRAINER' | 'MEMBER';
-  status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
+  status: GymMembershipStatus;
+  join_method?: GymMembershipJoinMethod;
+  suspended_at?: string | null;
+  ended_at?: string | null;
+  removal_reason?: string;
+  created_by_name?: string | null;
+  updated_by_name?: string | null;
   share_workouts_with_trainers: boolean;
   share_progress_with_trainers: boolean;
   share_nutrition_with_trainers?: boolean;
@@ -30,6 +41,7 @@ export interface GymMembership {
 export interface User {
   id: string | number;
   email: string;
+  phone?: string;
   username: string;
   first_name: string;
   last_name: string;
@@ -37,7 +49,7 @@ export interface User {
   avatar_url?: string | null;
   profile?: UserProfile;
   memberships: GymMembership[];
-  role: 'SUPER_ADMIN' | 'USER';
+  role: 'SUPER_ADMIN' | 'USER' | 'GYM_OWNER' | 'TRAINER';
 }
 
 export interface MuscleGroup {
@@ -278,14 +290,87 @@ export interface NutritionPlanInfo {
   program_name?: string | null;
 }
 
+export interface MacroSummaryBand {
+  consumed: number;
+  target: number;
+  remaining: number;
+  excess: number;
+  percentage: number;
+  is_exceeded: boolean;
+}
+
+export interface MacroSummaryMacroBand extends MacroSummaryBand {
+  calories: number;
+  pct_of_calories: number;
+}
+
+export interface MacroSummaryHydration {
+  consumed_ml: number;
+  target_ml: number;
+  consumed_l: number;
+  target_l: number;
+  remaining_ml: number;
+  remaining_l: number;
+  percentage: number;
+}
+
+export interface MacroSummary {
+  calories: MacroSummaryBand;
+  protein: MacroSummaryMacroBand;
+  carbs: MacroSummaryMacroBand;
+  fat: MacroSummaryMacroBand;
+  hydration: MacroSummaryHydration;
+  calorie_budget_intact: boolean;
+}
+
+export interface MacroBreakdown {
+  total_calories: number;
+  protein_g: number;
+  protein_pct: number;
+  protein_kcal: number;
+  carbs_g: number;
+  carbs_pct: number;
+  carbs_kcal: number;
+  fat_g: number;
+  fat_pct: number;
+  fat_kcal: number;
+}
+
+export type TargetDerivation =
+  | {
+      available: true;
+      inputs: {
+        weight_kg: number;
+        weight_source: string;
+        height_cm: number;
+        age_years: number;
+        sex: string;
+        activity_level: string;
+      };
+      bmr: number;
+      activity_factor: number;
+      tdee: number;
+      goal_source: string;
+      calorie_adjustment: number;
+      protein_g_per_kg: number;
+      daily_calories: number;
+      protein_g: number;
+      carbs_g: number;
+      fat_g: number;
+    }
+  | {
+      available: false;
+      missing: string[];
+    };
+
 export interface NutritionDayResponse {
   day: NutritionDay;
   targets: MacroTarget;
   yesterday_meals?: MealEntry[];
   plan?: NutritionPlanInfo;
-  macro_summary?: any;
-  macro_breakdown?: any;
-  target_derivation?: any;
+  macro_summary?: MacroSummary;
+  macro_breakdown?: MacroBreakdown;
+  target_derivation?: TargetDerivation;
 }
 
 export interface NutritionHistoryDay {
@@ -483,6 +568,37 @@ export interface ProgressPhoto {
   created_at: string;
 }
 
+export interface GymBranchData {
+  id: string;
+  name: string;
+  address: string;
+  phone: string;
+  email: string;
+  manager_name: string;
+  is_active: boolean;
+  is_main: boolean;
+  city: string;
+  state: string;
+  country: string;
+  postal_code: string;
+}
+
+export interface FacilityItem {
+  id: string;
+  label: string;
+  selected: boolean;
+}
+
+export interface FacilityGroup {
+  category: string;
+  items: FacilityItem[];
+}
+
+export interface GymFacilities {
+  groups: FacilityGroup[];
+  custom: string[];
+}
+
 export interface Gym {
   id: string;
   name: string;
@@ -493,15 +609,45 @@ export interface Gym {
   phone: string;
   email: string;
   logo_url?: string | null;
-  branches: { id: string; name: string; address: string; phone: string }[];
+  business_type: string;
+  website: string;
+  country: string;
+  state: string;
+  postal_code: string;
+  facilities: GymFacilities;
+  branches: GymBranchData[];
   equipment: { id: string; name: string; category: string; quantity: number }[];
   members_count: number;
+  // Instant self-join (true, default) vs. owner-approved join requests (false).
+  allow_open_join: boolean;
   created_at: string;
 }
 
-// Shape returned by GET /gyms/directory/ -- a public, read-only listing for
-// self-service joining. Narrower than Gym (no phone/email/branches/equipment,
-// since those are staff-only operational details).
+export type OpeningHoursDay = 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT' | 'SUN';
+
+export interface GymOpeningHoursEntry {
+  id: string;
+  day: OpeningHoursDay;
+  is_open: boolean;
+  open_time: string | null;
+  close_time: string | null;
+}
+
+export interface GymHolidayEntry {
+  id: string;
+  gym: string;
+  date: string;
+  label: string;
+}
+
+export interface GymDirectoryBranch {
+  id: string;
+  name: string;
+  city: string;
+  state: string;
+  is_main: boolean;
+}
+
 export interface GymDirectoryEntry {
   id: string;
   name: string;
@@ -514,18 +660,36 @@ export interface GymDirectoryEntry {
   logo_url?: string | null;
   business_type: string;
   members_count: number;
+  allow_open_join: boolean;
+  branches: GymDirectoryBranch[];
 }
 
 export interface GymInvitation {
   id: string;
   gym: string;
   gym_name: string;
+  branch?: string | null;
+  branch_name?: string | null;
   email: string;
   role: 'TRAINER' | 'MEMBER';
   token: string;
-  status: 'PENDING' | 'ACCEPTED' | 'EXPIRED' | 'REVOKED';
+  status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED' | 'REVOKED';
   expires_at: string;
   invited_by_name: string;
+  created_at: string;
+}
+
+export interface GymJoinRequest {
+  id: string;
+  user: User;
+  gym: string;
+  gym_name: string;
+  branch?: string | null;
+  branch_name?: string | null;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+  reviewed_by_name?: string | null;
+  reviewed_at?: string | null;
+  rejection_reason?: string;
   created_at: string;
 }
 
@@ -551,7 +715,7 @@ export interface AuditLog {
   action: string;
   resource_type: string;
   resource_id: string;
-  details: Record<string, any>;
+  details: Record<string, unknown>;
   created_at: string;
 }
 
@@ -592,6 +756,36 @@ export interface CalendarDayInfo {
     status: string;
     is_optional: boolean;
   } | null;
+}
+
+export interface WeeklyReviewRow {
+  week: string;
+  week_index: number;
+  date_range: string;
+  avg_weight: number | null;
+  weight_change: number | null;
+  avg_calories: number | null;
+  avg_protein: number | null;
+  calorie_target: number;
+  protein_target: number;
+  steps_target: number;
+  sleep_target: number;
+  avg_steps: number | null;
+  avg_sleep: number | null;
+  cardio_minutes: number;
+  workout_pct: number;
+  workouts_completed: number;
+  workouts_target: number;
+  week_start: string;
+  week_end: string;
+  waist: number | null;
+  waist_change: number | null;
+  strength_trend: string;
+  energy_notes: string;
+  action_recommendation: string;
+  rule_triggered: string;
+  personal_note: string | null;
+  is_current: boolean;
 }
 
 export interface DashboardStats {
@@ -660,7 +854,7 @@ export interface DashboardStats {
     recovery_notes?: string;
     weight_kg?: number | null;
   };
-  weekly_review?: any[];
+  weekly_review?: WeeklyReviewRow[];
   weekly_health?: WeeklyHealth;
   journey_pacing?: JourneyPacingData;
   adherence?: DashboardAdherence;
@@ -799,14 +993,14 @@ export interface JourneyPacingData {
     status: string;
     score: number;
     message: string;
-    tracked_lifts: {
+    tracked_lifts: Array<{
       exercise: string;
       max_weight_kg: number;
       reps: number;
       estimated_1rm: number;
       achieved_at: string;
       summary?: string;
-    }[];
+    }>;
   } | null;
   recovery?: {
     status: string;
@@ -1177,6 +1371,12 @@ export interface JourneyDetailProgram {
   end_date: string;
   duration_days: number;
   current_day: number;
+  /** Calendar days since start_date (inclusive), clamped to the plan's end date. */
+  elapsed_calendar_days: number;
+  /** Calendar days remaining until end_date, clamped to 0. */
+  remaining_calendar_days: number;
+  /** Count of prescribed (non-rest) workout days in the plan — the correct denominator for "X / Y sessions". */
+  scheduled_workout_count: number;
   active: boolean;
   archived_at?: string | null;
   start_weight_kg?: number | null;
